@@ -33,6 +33,7 @@ Så enkelt som möjligt:
     npm ci
     npm run kontroll        # syntax och prov (node --test), som CI
     npm run skarmdumpar     # bilder med påhittade saker i skarmdumpar/ (kräver Playwright)
+    npm run ikoner          # appikonerna i public/ikoner/ ur public/ikon.svg (kräver Playwright)
     npm run lokalt          # wrangler dev mot en lokal D1
 
 Lokalt utan Access: lägg `LOKAL_SOM=klara` och `PERSONER=[…]` i `.dev.vars` (incheckas aldrig).
@@ -64,4 +65,5 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.2.0 | 2026-11-30 | Appikonen: två flyttkartonger i stapel med Kodhästs prickar, manifest och PNG-ikoner så att appen kan läggas på hemskärmen (`node verktyg/ikoner.mjs`). |
 | 0.1.0 | 2026-11-30 | Första versionen: Att svara på, Hela listan, lägga till, svara, radera. |

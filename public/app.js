@@ -7,7 +7,7 @@ import {
   rubrikAttSvara, rubrikLista, SVAR,
 } from './logik.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
