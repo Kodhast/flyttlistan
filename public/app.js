@@ -1,0 +1,344 @@
+// Flyttlistan – sidan. Vanlig JavaScript utan ramverk: tillståndet ligger i `lage`,
+// och rita() bygger om innehållet efter varje ändring. Reglerna och texterna står i
+// logik.js; utseendet kommer från web-ui (vendor/web-ui) och tema.css.
+
+import {
+  attSvaraPa, farSvara, fragan, fragarText, grupper, nyFragaText, nyKnappText, pill, radText,
+  rubrikAttSvara, rubrikLista, SVAR,
+} from './logik.js';
+
+export const VERSION = '0.1.0';
+
+const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
+const $ = (id) => document.getElementById(id);
+
+/** Ett element: h('div', { class: 'x', onClick }, barn …). */
+function h(tagg, egenskaper = {}, ...barn) {
+  const el = document.createElement(tagg);
+  for (const [k, v] of Object.entries(egenskaper)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const b of barn.flat()) if (b !== null && b !== undefined && b !== false) el.append(b);
+  return el;
+}
+
+// ---- Nätet ----------------------------------------------------------------
+
+async function api(metod, vag, kropp) {
+  let svar;
+  try {
+    svar = await fetch(vag, {
+      method: metod,
+      headers: kropp ? { 'content-type': 'application/json' } : {},
+      body: kropp ? JSON.stringify(kropp) : undefined,
+      credentials: 'same-origin',
+    });
+  } catch {
+    // Oftast har inloggningen gått ut: Access skickar då vidare till sin inloggning,
+    // vilket fetch inte får följa.
+    throw new Error('Listan gick inte att nå. Ladda om sidan.');
+  }
+  if (svar.status === 204) return null;
+  const data = await svar.json().catch(() => null);
+  if (!svar.ok) throw new Error(data?.fel ?? 'Något gick fel. Försök igen.');
+  return data;
+}
+
+async function laddaOm() {
+  try {
+    lage.saker = await api('GET', '/api/saker');
+    lage.laddad = true;
+  } catch (e) {
+    meddela(e.message, { atgard: 'Ladda om', gor: () => location.reload() });
+  }
+  rita();
+}
+
+// ---- Meddelanden ----------------------------------------------------------
+
+function meddela(text, { atgard, gor } = {}) {
+  const host = $('meddelanden');
+  host.replaceChildren();
+  const rad = h('div', { class: 'kh-snackbar', role: 'status' },
+    h('span', { class: 'kh-snackbar__text' }, text),
+    atgard ? h('button', { class: 'kh-snackbar__action', type: 'button', onClick: () => { rad.remove(); gor(); } }, atgard) : null);
+  host.append(rad);
+  setTimeout(() => rad.remove(), atgard ? 6000 : 3000);
+}
+
+// ---- Att ändra ------------------------------------------------------------
+
+async function satSvar(sak, svar, kommentar) {
+  const fore = { svar: sak.svar, kommentar: sak.kommentar };
+  try {
+    const ny = await api('PUT', `/api/saker/${sak.id}/svar`, { svar, kommentar });
+    lage.saker = lage.saker.map((s) => (s.id === ny.id ? ny : s));
+    rita();
+    meddela(`Svarat ${svar} om ${sak.vad}`, {
+      atgard: 'Ångra',
+      gor: () => satSvar(ny, fore.svar, fore.kommentar).catch(() => {}),
+    });
+    return true;
+  } catch (e) {
+    meddela(e.message);
+    rita();
+    return false;
+  }
+}
+
+async function laggTill(vad, text) {
+  const sak = await api('POST', '/api/saker', { vad, text });
+  lage.saker = [sak, ...lage.saker];
+  rita();
+}
+
+let attRadera = null;
+function fragaRadera(sak) {
+  attRadera = sak;
+  $('radera-text').textContent = `${sak.vad} försvinner ur listan för alla. Det går inte att ångra.`;
+  $('dialog-radera').showModal();
+}
+
+async function radera() {
+  const sak = attRadera;
+  $('dialog-radera').close();
+  if (!sak) return;
+  try {
+    await api('DELETE', `/api/saker/${sak.id}`);
+    lage.saker = lage.saker.filter((s) => s.id !== sak.id);
+    if ($('ark-sak').open && lage.oppen === sak.id) $('ark-sak').close();
+    rita();
+    meddela(`${sak.vad} är raderad`);
+  } catch (e) {
+    meddela(e.message);
+  }
+}
+
+// ---- Vyerna ---------------------------------------------------------------
+
+function segment(etikett, valt, nar) {
+  const el = h('kh-segmented', { class: 'kh-segmented', role: 'radiogroup', 'aria-label': etikett },
+    SVAR.map((s) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(s === valt), value: s },
+      s[0].toUpperCase() + s.slice(1))));
+  el.addEventListener('kh-select', (e) => nar(SVAR[e.detail.index]));
+  return el;
+}
+
+function tomt(titel, text) {
+  return h('div', { class: 'kh-empty' },
+    h('div', { class: 'kh-empty__message' },
+      h('div', { class: 'kh-empty__tile' }, ikon('i-check')),
+      h('div', { class: 'kh-empty__texts' }, h('h2', { class: 'kh-empty__title' }, titel), h('p', { class: 'kh-empty__text' }, text))));
+}
+
+function ikon(id) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+function vyAttSvara() {
+  const saker = attSvaraPa(lage.saker, lage.jag);
+  if (!saker.length) return [tomt('Inget att svara på', 'När någon frågar om en sak syns den här.')];
+  return saker.map((sak) => h('article', { class: 'kh-card fragekort' },
+    h('button', { class: 'fragekort__huvud', type: 'button', 'aria-label': `${sak.vad}, öppna`, onClick: () => oppnaSak(sak) },
+      h('span', { class: 'kh-text-item-title' }, sak.vad),
+      h('span', { class: 'kh-text-item-subtitle' }, fragarText(sak, lage.jag, lage.personer))),
+    sak.text ? h('p', { class: 'kh-text-body fragekort__text' }, sak.text) : null,
+    segment(`Svar om ${sak.vad}`, sak.svar, (svar) => satSvar(sak, svar, sak.kommentar))));
+}
+
+function rad(sak) {
+  const p = pill(sak, lage.jag, lage.personer);
+  const el = h('button', {
+    class: `kh-row${sak.svar === 'nej' ? ' kh-row--inactive' : ''}`, type: 'button', onClick: () => oppnaSak(sak),
+  },
+  h('span', { class: 'kh-row__text' },
+    h('span', { class: 'kh-row__title' }, sak.vad),
+    h('span', { class: 'kh-row__subtitle' }, radText(sak, lage.jag, lage.personer))),
+  h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
+  if (sak.skapad_av !== lage.jag.id) return el;
+  // Den som lade in saken kan svepa bort den; Radera finns också synligt i arket.
+  const svep = h('kh-swipe', { label: 'Radera' }, el);
+  svep.addEventListener('kh-swipe', () => fragaRadera(sak));
+  return svep;
+}
+
+function vyLista() {
+  const g = grupper(lage.saker);
+  if (!g.length) return [tomt('Listan är tom', 'Lägg till det första med plusknappen.')];
+  return g.map((grupp) => h('section', { class: 'lista', 'aria-labelledby': `grupp-${grupp.id}` },
+    h('h2', { class: 'kh-text-caption grupprubrik', id: `grupp-${grupp.id}` }, grupp.rubrik.toUpperCase()),
+    grupp.saker.map(rad)));
+}
+
+function rita() {
+  if (!lage.jag) return;
+  const svara = lage.flik === 'svara';
+  const vantar = attSvaraPa(lage.saker, lage.jag).filter((s) => s.svar === null).length;
+  $('rubrik').textContent = svara ? 'Att svara på' : 'Hela listan';
+  $('underrubrik').textContent = !lage.laddad ? ' '
+    : svara ? rubrikAttSvara(attSvaraPa(lage.saker, lage.jag).length, lage.jag, lage.personer) : rubrikLista(lage.saker);
+  $('prickar').toggleAttribute('bouncing', !lage.laddad);
+  for (const flik of document.querySelectorAll('[data-flik]')) flik.setAttribute('aria-selected', String(flik.dataset.flik === lage.flik));
+  const markning = $('markning');
+  markning.hidden = !vantar;
+  markning.textContent = vantar || '';
+  $('innehall').replaceChildren(...(!lage.laddad ? [] : svara ? vyAttSvara() : vyLista()));
+  if ($('ark-sak').open) fyllSak(lage.saker.find((s) => s.id === lage.oppen));
+  avatar();
+}
+
+function avatar() {
+  const knapp = $('avatar');
+  knapp.classList.toggle('kh-avatar--online', navigator.onLine);
+  knapp.classList.toggle('kh-avatar--offline', !navigator.onLine);
+  knapp.setAttribute('aria-label', `Konto: ${lage.jag.namn}${navigator.onLine ? '' : ', ingen anslutning'}`);
+}
+
+// ---- Arken ----------------------------------------------------------------
+
+let valtSvar = null;
+
+function fyllSak(sak) {
+  if (!sak) {
+    $('ark-sak').close();
+    return;
+  }
+  const { jag, personer } = lage;
+  $('sak-rubrik').textContent = sak.vad;
+  $('sak-fraga').textContent = sak.skapad_av === jag.id
+    ? `Du frågade: ${fragan(sak)}` : fragarText(sak, jag, personer);
+  $('sak-text').textContent = sak.text ?? '';
+  $('sak-text').hidden = !sak.text;
+  const svarar = farSvara(jag, sak);
+  $('sak-svara').hidden = !svarar;
+  $('sak-svaret').hidden = svarar;
+  if (!svarar) $('sak-svaret').textContent = sak.svar === null ? 'Inget svar än.' : radText(sak, jag, personer);
+  $('sak-radera').hidden = sak.skapad_av !== jag.id;
+  $('sak-stang').hidden = svarar;
+  $('sak-fot').hidden = $('sak-radera').hidden && $('sak-stang').hidden;
+}
+
+function oppnaSak(sak) {
+  lage.oppen = sak.id;
+  valtSvar = sak.svar;
+  for (const b of $('sak-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === sak.svar));
+  $('form-sak').elements.kommentar.value = sak.kommentar ?? '';
+  fyllSak(sak);
+  $('ark-sak').showModal();
+}
+
+function oppnaNy() {
+  $('form-ny').reset();
+  $('ny-forklaring').textContent = nyFragaText(lage.jag, lage.personer);
+  $('ny-skicka').textContent = nyKnappText(lage.jag, lage.personer);
+  $('ark-ny').showModal();
+}
+
+/** Ett tryck på slöjan utanför arket stänger det, som i Android. */
+function stangVidSlojan(dialog) {
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+}
+
+function tema() {
+  let t = 'auto';
+  try { t = localStorage.getItem('tema') ?? 'auto'; } catch { /* privat fönster */ }
+  return ['light', 'dark'].includes(t) ? t : 'auto';
+}
+
+function satTema(t) {
+  try { localStorage.setItem('tema', t); } catch { /* privat fönster */ }
+  if (t === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+}
+
+function koppla() {
+  for (const flik of document.querySelectorAll('[data-flik]')) {
+    flik.addEventListener('click', () => {
+      lage.flik = flik.dataset.flik;
+      rita();
+      window.scrollTo({ top: 0 });
+    });
+  }
+  $('ny').addEventListener('click', oppnaNy);
+  for (const id of ['ark-ny', 'ark-sak', 'ark-installningar', 'ark-om', 'dialog-radera']) stangVidSlojan($(id));
+
+  $('form-ny').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target.elements;
+    const knapp = $('ny-skicka');
+    knapp.setAttribute('aria-busy', 'true');
+    try {
+      await laggTill(f.vad.value, f.text.value);
+      $('ark-ny').close();
+      meddela(`${f.vad.value.trim()} är tillagd`);
+    } catch (fel) {
+      meddela(fel.message);
+    } finally {
+      knapp.removeAttribute('aria-busy');
+    }
+  });
+
+  $('sak-val').addEventListener('kh-select', (e) => { valtSvar = SVAR[e.detail.index]; });
+  $('form-sak').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const sak = lage.saker.find((s) => s.id === lage.oppen);
+    if (!sak) return;
+    if (!valtSvar) {
+      meddela('Välj ja, kanske eller nej.');
+      return;
+    }
+    if (await satSvar(sak, valtSvar, e.target.elements.kommentar.value)) $('ark-sak').close();
+  });
+  $('sak-stang').addEventListener('click', () => $('ark-sak').close());
+  $('sak-radera').addEventListener('click', () => {
+    const sak = lage.saker.find((s) => s.id === lage.oppen);
+    if (sak) fragaRadera(sak);
+  });
+  $('radera-avbryt').addEventListener('click', () => $('dialog-radera').close());
+  $('radera-ja').addEventListener('click', radera);
+
+  $('oppna-installningar').addEventListener('click', () => {
+    $('kontomeny').hidePopover();
+    const t = tema();
+    for (const b of $('tema-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === t));
+    $('ark-installningar').showModal();
+  });
+  $('tema-val').addEventListener('kh-select', (e) => satTema(['light', 'dark', 'auto'][e.detail.index]));
+  $('oppna-om').addEventListener('click', () => {
+    $('kontomeny').hidePopover();
+    $('om-version').textContent = `Version ${VERSION}`;
+    $('ark-om').showModal();
+  });
+
+  addEventListener('online', avatar);
+  addEventListener('offline', avatar);
+  // Tillbaka till appen: hämta det de andra svarat under tiden.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && lage.jag) laddaOm(); });
+}
+
+async function start() {
+  koppla();
+  try {
+    const { jag, personer } = await api('GET', '/api/jag');
+    lage.jag = jag;
+    lage.personer = personer;
+  } catch (e) {
+    $('prickar').removeAttribute('bouncing');
+    $('underrubrik').textContent = e.message;
+    return;
+  }
+  $('initial').textContent = lage.jag.namn.slice(0, 1).toUpperCase();
+  $('konto-namn').textContent = lage.jag.namn;
+  $('konto-epost').textContent = lage.jag.epost;
+  rita();
+  await laddaOm();
+}
+
+if (typeof document !== 'undefined') start();

@@ -1,0 +1,110 @@
+// Reglerna och texterna, utan DOM: delas av sidan (app.js) och Workern (src/saker.js)
+// och prövas i test/logik.test.js.
+
+export const SVAR = ['ja', 'kanske', 'nej'];
+
+/** Vem en ny sak frågar: föräldrarna frågar barnet och tvärtom. */
+export const fragaTill = (person) => (person.roll === 'barn' ? 'foraldrar' : 'barn');
+
+/** Får personen svara på saken? Den sida frågan ställs till svarar. */
+export const farSvara = (person, sak) =>
+  (sak.fraga_till === 'barn' && person.roll === 'barn')
+  || (sak.fraga_till === 'foraldrar' && person.roll === 'foralder');
+
+/** Barnet ser Mamma och Pappa, föräldrarna förnamnen. */
+export const visningsnamn = (person, jag) => (jag.roll === 'barn' ? person.kallas : person.namn);
+
+const hitta = (personer, id) => personer.find((p) => p.id === id) ?? { id, namn: id, kallas: id, roll: null };
+
+const lista = (namn) => (namn.length <= 1 ? namn.join('') : `${namn.slice(0, -1).join(', ')} och ${namn.at(-1)}`);
+
+/** Föräldrarna, som barnet ser dem: "Mamma och Pappa". */
+export const foraldrarna = (personer, jag) =>
+  lista(personer.filter((p) => p.roll === 'foralder').map((p) => visningsnamn(p, jag)));
+
+/** Barnet eller barnen, som föräldrarna ser dem: "Klara". */
+export const barnen = (personer, jag) =>
+  lista(personer.filter((p) => p.roll === 'barn').map((p) => visningsnamn(p, jag)));
+
+/** Den sida en sak frågar, sedd av jag: "Klara", "Mamma och Pappa", "dig" eller "er". */
+function mottagare(sak, jag, personer) {
+  if (farSvara(jag, sak)) return jag.roll === 'barn' ? 'dig' : 'er';
+  return sak.fraga_till === 'barn' ? barnen(personer, jag) : foraldrarna(personer, jag);
+}
+
+/** Frågan som den ställs: "vill du behålla den?" till barnet, "får jag behålla den?" från det. */
+export const fragan = (sak) => (sak.fraga_till === 'barn' ? 'vill du behålla den?' : 'får jag behålla den?');
+
+/** Undertiten på kortet i Att svara på: "Pappa frågar: vill du behålla den?" */
+export function fragarText(sak, jag, personer) {
+  return `${visningsnamn(hitta(personer, sak.skapad_av), jag)} frågar: ${fragan(sak)}`;
+}
+
+/** Det som väntar på jag: obesvarat eller kanske, äldst först. */
+export function attSvaraPa(saker, jag) {
+  return saker
+    .filter((s) => farSvara(jag, s) && (s.svar === null || s.svar === 'kanske'))
+    .sort((a, b) => a.skapad.localeCompare(b.skapad) || a.id.localeCompare(b.id));
+}
+
+const ORD = { ja: 'ja', kanske: 'kanske', nej: 'nej' };
+
+/** Grupperna i Hela listan, i den ordningen, utan tomma. */
+export function grupper(saker) {
+  const g = [
+    { id: 'vantar', rubrik: 'Väntar på svar', saker: saker.filter((s) => s.svar === null) },
+    { id: 'kanske', rubrik: 'Kanske', saker: saker.filter((s) => s.svar === 'kanske') },
+    { id: 'ja', rubrik: 'Följer med', saker: saker.filter((s) => s.svar === 'ja') },
+    { id: 'nej', rubrik: 'Följer inte med', saker: saker.filter((s) => s.svar === 'nej') },
+  ];
+  return g.filter((x) => x.saker.length);
+}
+
+/** Radens undertext i Hela listan. */
+export function radText(sak, jag, personer) {
+  const namn = (id) => (id === jag.id ? 'Du' : visningsnamn(hitta(personer, id), jag));
+  if (sak.svar === null) {
+    if (sak.skapad_av === jag.id) return `Du frågade ${mottagare(sak, jag, personer)}`;
+    if (farSvara(jag, sak)) return `${namn(sak.skapad_av)} frågar ${mottagare(sak, jag, personer)}`;
+    return `${namn(sak.skapad_av)} frågade ${mottagare(sak, jag, personer)}`;
+  }
+  const svar = `${namn(sak.svarad_av)}: ${ORD[sak.svar]}`;
+  return sak.kommentar ? `${svar} – ${sak.kommentar}` : svar;
+}
+
+/** Pillen sist på raden: { text, ton }, ton som klassen ton-<ton> i tema.css. */
+export function pill(sak, jag, personer) {
+  if (sak.svar === 'ja') return { text: 'Ja', ton: 'ja' };
+  if (sak.svar === 'kanske') return { text: 'Kanske', ton: 'kanske' };
+  if (sak.svar === 'nej') return { text: 'Nej', ton: 'neutral' };
+  if (farSvara(jag, sak)) return { text: jag.roll === 'barn' ? 'Till dig' : 'Till er', ton: 'vantar' };
+  return { text: 'Väntar', ton: 'neutral' };
+}
+
+const antal = (n, en, flera) => `${n} ${n === 1 ? en : flera}`;
+
+/** Undertiten i Att svara på. */
+export function rubrikAttSvara(n, jag, personer) {
+  if (n === 0) return 'Allt är besvarat';
+  const fran = jag.roll === 'barn' ? foraldrarna(personer, jag) : barnen(personer, jag);
+  return `${antal(n, 'fråga', 'frågor')} från ${fran}`;
+}
+
+/** Undertiten i Hela listan. */
+export function rubrikLista(saker) {
+  if (!saker.length) return 'Inget i listan än';
+  const vantar = saker.filter((s) => s.svar === null).length;
+  return `${antal(saker.length, 'sak', 'saker')} · ${vantar} väntar på svar`;
+}
+
+/** Vad den som lägger till får veta om vem som får frågan. */
+export function nyFragaText(jag, personer) {
+  return jag.roll === 'barn'
+    ? `${foraldrarna(personer, jag)} får frågan: får jag behålla den?`
+    : `${barnen(personer, jag)} får frågan: vill du behålla den?`;
+}
+
+/** Knappen som lägger till: "Fråga Mamma och Pappa" eller "Fråga Klara". */
+export function nyKnappText(jag, personer) {
+  return `Fråga ${jag.roll === 'barn' ? foraldrarna(personer, jag) : barnen(personer, jag)}`;
+}

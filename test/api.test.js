@@ -1,0 +1,155 @@
+// Workern hela vägen: Access-token in, D1 i minnet, JSON ut. Inget nät och ingen klocka.
+
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { hantera } from '../src/index.js';
+import { glomNycklar } from '../src/access.js';
+import { lasPersoner } from '../src/personer.js';
+import { AUD, TEAM, NYCKEL, accessJwt, nyckellista } from './access-nycklar.mjs';
+import { nyDatabas, PERSONER } from './hjalp.mjs';
+
+const NU = Date.UTC(2026, 10, 30, 19, 0, 0);
+const S = NU / 1000;
+let env;
+let nastaId;
+
+beforeEach(() => {
+  glomNycklar();
+  nastaId = 0;
+  env = { DB: nyDatabas(), ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, PERSONER: JSON.stringify(PERSONER) };
+});
+
+const fetchFn = async () => nyckellista(NYCKEL);
+
+async function anrop(epost, metod, vag, kropp, { jwt, beroenden = {} } = {}) {
+  const headers = {};
+  const token = jwt ?? (epost ? accessJwt({ email: epost }, { nu: S }) : null);
+  if (token) headers['cf-access-jwt-assertion'] = token;
+  if (kropp !== undefined) headers['content-type'] = 'application/json';
+  const svar = await hantera(new Request(`https://flytt.kodhast.com${vag}`, {
+    method: metod, headers, body: kropp === undefined ? undefined : JSON.stringify(kropp),
+  }), env, { nu: NU, fetchFn, id: () => `sak-${++nastaId}`, ...beroenden });
+  const text = await svar.text();
+  return { status: svar.status, data: text ? JSON.parse(text) : null };
+}
+
+const PER = 'per@exempel.se';
+const EVA = 'eva@exempel.se';
+const KLARA = 'klara@exempel.se';
+
+test('utan token, med en okänd e-post eller fel aud kommer ingen in', async () => {
+  assert.equal((await anrop(null, 'GET', '/api/saker')).status, 403);
+  assert.equal((await anrop('granne@exempel.se', 'GET', '/api/saker')).status, 403);
+  const felAud = accessJwt({ email: PER, aud: ['en-annan-app'] }, { nu: S });
+  assert.equal((await anrop(null, 'GET', '/api/saker', undefined, { jwt: felAud })).status, 403);
+  // Huvudet med e-posten är osignerat och räknas inte.
+  const r = await hantera(new Request('https://flytt.kodhast.com/api/saker', {
+    headers: { 'cf-access-authenticated-user-email': PER },
+  }), env, { nu: NU, fetchFn });
+  assert.equal(r.status, 403);
+});
+
+test('går nycklarna inte att hämta svarar Workern 503, inte 403', async () => {
+  const r = await anrop(PER, 'GET', '/api/saker', undefined, { beroenden: { fetchFn: async () => { throw new Error('nere'); } } });
+  assert.equal(r.status, 503);
+});
+
+test('jag ger personen med e-post och de andra utan', async () => {
+  const { status, data } = await anrop(KLARA, 'GET', '/api/jag');
+  assert.equal(status, 200);
+  assert.deepEqual(data.jag, { id: 'klara', namn: 'Klara', kallas: 'Klara', roll: 'barn', epost: KLARA });
+  assert.equal(data.personer.length, 3);
+  assert.ok(data.personer.every((p) => !('epost' in p)));
+});
+
+test('e-posten jämförs utan hänsyn till stora bokstäver', async () => {
+  assert.equal((await anrop('Per@Exempel.SE', 'GET', '/api/jag')).data.jag.id, 'per');
+});
+
+test('en förälder frågar barnet, barnet frågar föräldrarna', async () => {
+  const fran = await anrop(PER, 'POST', '/api/saker', { vad: '  Skrivbordet ', text: 'Trångt i nya rummet' });
+  assert.equal(fran.status, 201);
+  assert.equal(fran.data.vad, 'Skrivbordet');
+  assert.equal(fran.data.fraga_till, 'barn');
+  assert.equal(fran.data.skapad_av, 'per');
+  assert.equal(fran.data.skapad, new Date(NU).toISOString());
+
+  const till = await anrop(KLARA, 'POST', '/api/saker', { vad: 'Akvariet' });
+  assert.equal(till.data.fraga_till, 'foraldrar');
+  assert.equal(till.data.text, null);
+
+  const lista = await anrop(EVA, 'GET', '/api/saker');
+  assert.deepEqual(lista.data.map((s) => s.vad).sort(), ['Akvariet', 'Skrivbordet']);
+});
+
+test('en sak utan namn, för lång text eller utan JSON tas inte emot', async () => {
+  assert.equal((await anrop(PER, 'POST', '/api/saker', { vad: '   ' })).status, 400);
+  assert.equal((await anrop(PER, 'POST', '/api/saker', { vad: 'x'.repeat(201) })).status, 400);
+  assert.equal((await anrop(PER, 'POST', '/api/saker', { vad: 'Lampa', text: 'x'.repeat(1001) })).status, 400);
+  const utanJson = await hantera(new Request('https://flytt.kodhast.com/api/saker', {
+    method: 'POST', headers: { 'cf-access-jwt-assertion': accessJwt({ email: PER }, { nu: S }), 'content-type': 'application/x-www-form-urlencoded' }, body: 'vad=Lampa',
+  }), env, { nu: NU, fetchFn });
+  assert.equal(utanJson.status, 415);
+  assert.deepEqual((await anrop(PER, 'GET', '/api/saker')).data, []);
+});
+
+test('bara den sida frågan ställs till får svara, och vem som svarade sparas', async () => {
+  await anrop(PER, 'POST', '/api/saker', { vad: 'Skrivbordet' });
+  assert.equal((await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' })).status, 403);
+
+  const svar = await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'kanske', kommentar: 'Om det får plats' });
+  assert.equal(svar.status, 200);
+  assert.equal(svar.data.svar, 'kanske');
+  assert.equal(svar.data.kommentar, 'Om det får plats');
+  assert.equal(svar.data.svarad_av, 'klara');
+
+  await anrop(KLARA, 'POST', '/api/saker', { vad: 'Akvariet' });
+  assert.equal((await anrop(KLARA, 'PUT', '/api/saker/sak-2/svar', { svar: 'ja' })).status, 403);
+  // Vilken förälder som helst svarar för båda.
+  assert.equal((await anrop(EVA, 'PUT', '/api/saker/sak-2/svar', { svar: 'nej' })).data.svarad_av, 'eva');
+});
+
+test('ett svar kan ändras och tas tillbaka, men bara till ja, kanske eller nej', async () => {
+  await anrop(PER, 'POST', '/api/saker', { vad: 'Gitarren' });
+  assert.equal((await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'kanske' })).status, 200);
+  assert.equal((await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' })).data.svar, 'ja');
+  assert.equal((await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'kanske ja' })).status, 400);
+  const tillbaka = await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: null });
+  assert.deepEqual([tillbaka.data.svar, tillbaka.data.svarad_av, tillbaka.data.besvarad], [null, null, null]);
+  assert.equal((await anrop(KLARA, 'PUT', '/api/saker/saknas/svar', { svar: 'ja' })).status, 404);
+});
+
+test('bara den som lade in saken kan radera den', async () => {
+  await anrop(PER, 'POST', '/api/saker', { vad: 'Sittsäcken' });
+  assert.equal((await anrop(EVA, 'DELETE', '/api/saker/sak-1')).status, 403);
+  assert.equal((await anrop(KLARA, 'DELETE', '/api/saker/sak-1')).status, 403);
+  assert.equal((await anrop(PER, 'DELETE', '/api/saker/sak-1')).status, 204);
+  assert.deepEqual((await anrop(PER, 'GET', '/api/saker')).data, []);
+  // En sak som redan är borta är ingen felsituation.
+  assert.equal((await anrop(PER, 'DELETE', '/api/saker/sak-1')).status, 204);
+});
+
+test('lokalt väljer LOKAL_SOM personen, men bara på localhost', async () => {
+  env.LOKAL_SOM = 'klara';
+  const lokalt = await hantera(new Request('http://localhost:8787/api/jag'), env, { nu: NU, fetchFn });
+  assert.equal((await lokalt.json()).jag.id, 'klara');
+  const skarpt = await hantera(new Request('https://flytt.kodhast.com/api/jag'), env, { nu: NU, fetchFn });
+  assert.equal(skarpt.status, 403);
+});
+
+test('okända vägar ger 404 och trasiga PERSONER 500', async () => {
+  assert.equal((await anrop(PER, 'GET', '/api/okant')).status, 404);
+  assert.equal((await anrop(PER, 'PATCH', '/api/saker')).status, 404);
+  env.PERSONER = '[{"id":"x"}]';
+  assert.equal((await anrop(PER, 'GET', '/api/saker')).status, 500);
+});
+
+test('PERSONER kontrolleras: roll, dubbletter och kallas', () => {
+  assert.throws(() => lasPersoner(''), /giltig JSON/);
+  assert.throws(() => lasPersoner('[]'), /tom/);
+  assert.throws(() => lasPersoner('[{"id":"a","namn":"A","epost":"a@x","roll":"vuxen"}]'), /roll/);
+  assert.throws(() => lasPersoner('[{"id":"a","namn":"A","epost":"a@x","roll":"barn"},{"id":"a","namn":"B","epost":"b@x","roll":"barn"}]'), /två gånger/);
+  const [p] = lasPersoner('[{"id":"a","namn":"Eva","epost":" A@X.se ","roll":"foralder"}]');
+  assert.equal(p.kallas, 'Eva');
+  assert.equal(p.epost, 'a@x.se');
+});

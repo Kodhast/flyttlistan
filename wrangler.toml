@@ -1,0 +1,30 @@
+name = "flyttlistan"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Bara via flytt.kodhast.com, där Cloudflare Access står framför. workers.dev
+# stängs, så att ingen adress går förbi Access.
+workers_dev = false
+routes = [
+  { pattern = "flytt.kodhast.com", custom_domain = true },
+]
+
+# Sidan i public/ serveras direkt; bara /api/ går genom Workern.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Inget database_id: wrangler hittar databasen på namnet. CI skapar den om den saknas.
+[[d1_databases]]
+binding = "DB"
+database_name = "flyttlistan"
+migrations_dir = "migrations"
+
+[vars]
+# Teamet i Cloudflare Access, samma som kodhast.com: kodhast.cloudflareaccess.com.
+ACCESS_TEAM = "kodhast"
+
+# Hemligheter på Workern, aldrig här (README → Driftsättning):
+#   ACCESS_AUD – Access-applikationens AUD-tagg
+#   PERSONER   – vilka som är med, se src/personer.js
