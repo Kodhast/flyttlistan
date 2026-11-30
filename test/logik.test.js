@@ -80,3 +80,12 @@ test('sidan har högst en fylld knapp per vy (D-3)', () => {
     assert.ok(fyllda <= 1, `en dialog har ${fyllda} fyllda knappar`);
   }
 });
+
+test('manifestet pekar på ikoner som finns, och sidan länkar det med kakan', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'));
+  for (const ikon of manifest.icons) readFileSync(new URL(`../public/${ikon.src}`, import.meta.url));
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">/);
+  readFileSync(new URL('../public/ikoner/apple-touch-icon.png', import.meta.url));
+});

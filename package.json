@@ -1,6 +1,6 @@
 {
   "name": "flyttlistan",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Vad barnet får behålla när familjen flyttar",
@@ -9,7 +9,8 @@
     "test": "node --test --disable-warning=ExperimentalWarning \"test/**/*.test.js\"",
     "kontroll": "for f in public/*.js; do node --check \"$f\" || exit 1; done && npm test",
     "web-ui": "node verktyg/web-ui.mjs",
-    "skarmdumpar": "node verktyg/skarmdumpar.mjs"
+    "skarmdumpar": "node verktyg/skarmdumpar.mjs",
+    "ikoner": "node verktyg/ikoner.mjs"
   },
   "devDependencies": {
     "wrangler": "4.161.0"
