@@ -1,0 +1,67 @@
+# Flyttlistan
+
+Vad barnet får behålla när familjen flyttar. Den som lägger in en sak frågar, den andra sidan
+svarar ja, kanske eller nej: föräldrarna frågar barnet, barnet frågar föräldrarna.
+
+Adress: https://flytt.kodhast.com, bakom samma Google-inloggning (Cloudflare Access) som
+kodhast.com. Bara Chrome, telefonen först.
+
+## Hur den är byggd
+
+Så enkelt som möjligt:
+
+- **En Cloudflare Worker** (`src/`) som serverar `public/` och ett litet JSON-API under `/api/`.
+- **En D1-databas** med en tabell, `sak` (`migrations/`).
+- **Sidan** (`public/`) är vanlig JavaScript utan ramverk och utan byggsteg. Utseendet kommer från
+  [web-ui](https://github.com/Kodhast/web-ui) som låst kopia i `public/vendor/web-ui/`
+  (byts med `npm run web-ui -- v3.4.0`) och appens tema i `public/tema.css` (plommon, Outfit).
+- Reglerna och texterna står en gång, i `public/logik.js`, som både sidan och Workern läser.
+- **Personerna** står i Workerns hemlighet `PERSONER`, inte i repot: id, namn, vad barnet kallar dem,
+  roll (`foralder` eller `barn`) och e-post. Workern kontrollerar Access-token själv (`src/access.js`,
+  samma kod som Husjakt) och hittar personen på e-posten; okänd e-post får 403.
+
+| API | Vem |
+|---|---|
+| `GET /api/jag` | personen själv och de andra (utan e-post) |
+| `GET /api/saker` | alla |
+| `POST /api/saker` `{ vad, text }` | alla; frågan går till den andra sidan |
+| `PUT /api/saker/:id/svar` `{ svar, kommentar }` | den sida frågan ställs till |
+| `DELETE /api/saker/:id` | den som lade in saken |
+
+## Kommandon
+
+    npm ci
+    npm run kontroll        # syntax och prov (node --test), som CI
+    npm run skarmdumpar     # bilder med påhittade saker i skarmdumpar/ (kräver Playwright)
+    npm run lokalt          # wrangler dev mot en lokal D1
+
+Lokalt utan Access: lägg `LOKAL_SOM=klara` och `PERSONER=[…]` i `.dev.vars` (incheckas aldrig).
+`LOKAL_SOM` gäller bara på localhost.
+
+## Driftsättning
+
+CI (`.github/workflows/ci.yml`) kör proven på varje PR. På `main` skapar den databasen om den
+saknas, kör migreringarna och lägger upp Workern – när repot har hemligheterna nedan.
+
+Engångssteg i Cloudflare och GitHub:
+
+1. **GitHub → repots Settings → Secrets and variables → Actions:** `CLOUDFLARE_ACCOUNT_ID` och
+   `CLOUDFLARE_API_TOKEN`. Tokenet behöver *Workers Scripts: Edit* och *D1: Edit* på kontot, och för
+   den egna adressen *Workers Routes: Edit* och *DNS: Edit* på zonen kodhast.com.
+2. **Cloudflare Zero Trust → Access → Applications → Add an application → Self-hosted:**
+   namn *Flyttlistan*, domän `flytt.kodhast.com`, samma Google-inloggning som kodhast.com. Policy:
+   *Allow*, *Include → Emails* med de tre adresserna. Kopiera applikationens *AUD tag*.
+3. **Cloudflare → Workers & Pages → flyttlistan → Settings → Variables and Secrets** (finns efter
+   första driftsättningen): hemligheten `ACCESS_AUD` (AUD-taggen) och hemligheten `PERSONER`:
+
+       [{"id":"per","namn":"Per","kallas":"Pappa","roll":"foralder","epost":"…"},
+        {"id":"eva","namn":"Eva","kallas":"Mamma","roll":"foralder","epost":"…"},
+        {"id":"klara","namn":"Klara","kallas":"Klara","roll":"barn","epost":"…"}]
+
+4. **kodhast.com/installningar:** lägg till appen och ge barnet åtkomst, om den ska synas i Dina appar.
+
+## Versionshistorik
+
+| Version | Datum | Ändring |
+|---|---|---|
+| 0.1.0 | 2026-11-30 | Första versionen: Att svara på, Hela listan, lägga till, svara, radera. |

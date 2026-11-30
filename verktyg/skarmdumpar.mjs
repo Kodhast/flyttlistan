@@ -1,0 +1,95 @@
+// Skärmdumpar av appen med påhittade saker, utan Cloudflare: Playwright svarar själv på
+// sidans begäranden, med filerna i public/ och Workerns egen hantering mot en databas i
+// minnet. Bilderna hamnar i skarmdumpar/ (inte incheckade), som barnet och som förälder,
+// ljust och mörkt, i telefonens bredd.
+//
+//   node --disable-warning=ExperimentalWarning verktyg/skarmdumpar.mjs
+
+import { chromium } from 'playwright';
+import { mkdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { hantera } from '../src/index.js';
+import { nyDatabas, PERSONER } from '../test/hjalp.mjs';
+
+const ROT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const UT = path.join(ROT, 'skarmdumpar');
+const TYPER = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+
+const db = nyDatabas();
+const env = (som) => ({ DB: db, PERSONER: JSON.stringify(PERSONER), LOKAL_SOM: som });
+let n = 0;
+const fran = (som, vad, text) => hantera(new Request('http://localhost/api/saker', {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vad, text }),
+}), env(som), { id: () => `s${++n}`, nu: Date.UTC(2026, 10, 30, 10, n) });
+const svar = (som, id, s, kommentar) => hantera(new Request(`http://localhost/api/saker/${id}/svar`, {
+  method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ svar: s, kommentar }),
+}), env(som), { nu: Date.UTC(2026, 10, 30, 12) });
+
+await fran('per', 'Skrivbordet', 'Det blir trångt bredvid sängen i nya rummet.');
+await fran('eva', 'Lådan med gamla lego');
+await fran('eva', 'Sittsäcken', 'Den har en reva i ena hörnet.');
+await fran('klara', 'Affischerna i hallen', 'Alla tre, de ska sitta ovanför sängen.');
+await fran('per', 'Gitarren');
+await fran('klara', 'Studsmattan');
+await fran('eva', 'Gamla cykeln');
+await svar('klara', 's3', 'kanske');
+await svar('klara', 's5', 'ja');
+await svar('eva', 's6', 'nej', 'Ingen plats på tomten');
+await svar('klara', 's7', 'nej');
+
+async function sida(browser, som, tema) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: tema });
+  const page = await ctx.newPage();
+  await page.route('http://localhost/**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.pathname.startsWith('/api/')) {
+      const r = await hantera(new Request(req.url(), {
+        method: req.method(), headers: req.headers(), body: req.postData() ?? undefined,
+      }), env(som), { id: () => `s${++n}` });
+      return route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() });
+    }
+    const fil = path.join(ROT, 'public', url.pathname === '/' ? 'index.html' : url.pathname);
+    try {
+      return route.fulfill({ body: await readFile(fil), contentType: TYPER[path.extname(fil)] ?? 'application/octet-stream' });
+    } catch {
+      return route.fulfill({ status: 404, body: '' });
+    }
+  });
+  await page.goto('http://localhost/');
+  await page.waitForSelector('#innehall > *');
+  await page.evaluate(() => document.fonts.ready);
+  return { page, ctx };
+}
+
+await mkdir(UT, { recursive: true });
+const browser = await chromium.launch();
+const fel = [];
+for (const tema of ['light', 'dark']) {
+  const namn = tema === 'light' ? 'ljust' : 'morkt';
+  for (const som of ['klara', 'per']) {
+    const { page, ctx } = await sida(browser, som, tema);
+    page.on('pageerror', (e) => fel.push(`${som}: ${e.message}`));
+    await page.screenshot({ path: path.join(UT, `${som}-svara.${namn}.png`) });
+    await page.click('[data-flik="lista"]');
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(UT, `${som}-lista.${namn}.png`) });
+    await page.click('#innehall .kh-row');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(UT, `${som}-sak.${namn}.png`) });
+    await page.keyboard.press('Escape');
+    await page.click('#ny');
+    await page.fill('[name=vad]', som === 'klara' ? 'Akvariet' : 'Bokhyllan');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(UT, `${som}-ny.${namn}.png`) });
+    await page.keyboard.press('Escape');
+    await ctx.close();
+  }
+}
+await browser.close();
+if (fel.length) {
+  console.error(fel.join('\n'));
+  process.exit(1);
+}
+console.log(`Bilderna i ${path.relative(process.cwd(), UT)}/`);

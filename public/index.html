@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flyttlistan</title>
+<meta name="theme-color" content="#fbf6fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171119" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="ikon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/web-ui/tokens.css">
+<link rel="stylesheet" href="vendor/web-ui/kh.css">
+<link rel="stylesheet" href="tema.css">
+<script>
+  // Temat före första ritningen, så att sidan inte blinkar ljus i mörkt läge.
+  try { const t = localStorage.getItem('tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script src="vendor/web-ui/kh.js" defer></script>
+<script type="module" src="app.js"></script>
+</head>
+<body class="kh-app kh-depth">
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18s-.41-.06-.57-.18l-7.9-4.44A1 1 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18s.41.06.57.18l7.9 4.44c.32.17.53.5.53.88zM12 4.15 6.04 7.5 12 10.85l5.96-3.35zM5 15.91l6 3.38v-6.71L5 9.21zm14 0v-6.7l-6 3.37v6.71z"/></symbol>
+  <symbol id="i-fraga" viewBox="0 0 24 24"><path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="m17 7-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></symbol>
+</svg>
+
+<div class="kh-frame">
+  <kh-header>
+    <svg class="kh-header__icon" aria-hidden="true"><use href="#i-box"/></svg>
+    <span class="kh-header__name">Flyttlistan</span>
+    <div class="kh-header__trailing">
+      <button class="kh-avatar" id="avatar" type="button" popovertarget="kontomeny" aria-haspopup="menu" aria-label="Konto"><span class="kh-avatar__circle" id="initial"></span></button>
+    </div>
+    <h1 class="kh-header__title"><kh-dots id="prickar" bouncing><i></i><i></i></kh-dots><span id="rubrik">Att svara på</span></h1>
+    <p class="kh-header__subtitle" id="underrubrik">&nbsp;</p>
+  </kh-header>
+
+  <main class="kh-page innehall" id="innehall"></main>
+
+  <kh-toolbar class="kh-toolbar--fixed">
+    <div class="kh-toolbar__tabs">
+      <button class="kh-toolbar__tab" type="button" aria-selected="true" aria-label="Att svara på" data-flik="svara"><svg aria-hidden="true"><use href="#i-fraga"/></svg><span class="kh-toolbar__label">Att svara på</span><span class="kh-toolbar__badge" id="markning" hidden></span></button>
+      <button class="kh-toolbar__tab" type="button" aria-selected="false" aria-label="Hela listan" data-flik="lista"><svg aria-hidden="true"><use href="#i-lista"/></svg><span class="kh-toolbar__label">Hela listan</span></button>
+    </div>
+    <button class="kh-toolbar__action" id="ny" type="button" aria-label="Lägg till sak"><svg aria-hidden="true"><use href="#i-add"/></svg></button>
+  </kh-toolbar>
+
+  <div class="kh-menu kontomeny" id="kontomeny" popover role="menu" aria-label="Konto">
+    <div class="kh-row kontorad">
+      <span class="kh-row__text"><span class="kh-row__title" id="konto-namn"></span><span class="kh-row__subtitle" id="konto-epost"></span></span>
+    </div>
+    <hr class="kh-divider">
+    <button class="kh-menu__item" type="button" role="menuitem" id="oppna-installningar"><svg aria-hidden="true"><use href="#i-settings"/></svg>Inställningar</button>
+    <button class="kh-menu__item" type="button" role="menuitem" id="oppna-om"><svg aria-hidden="true"><use href="#i-info"/></svg>Om Flyttlistan</button>
+    <hr class="kh-divider">
+    <a class="kh-menu__item" role="menuitem" href="/cdn-cgi/access/logout"><svg aria-hidden="true"><use href="#i-logout"/></svg>Logga ut</a>
+  </div>
+
+  <div class="kh-snackbar-host" id="meddelanden" aria-live="polite"></div>
+</div>
+
+<dialog class="kh-sheet" id="ark-ny" aria-labelledby="ny-rubrik">
+  <form id="form-ny" class="ark-form">
+    <h2 class="kh-sheet__title" id="ny-rubrik">Ny sak</h2>
+    <label class="kh-field"><input class="kh-field__input" name="vad" placeholder=" " maxlength="200" required autocomplete="off"><span class="kh-field__label">Vad?</span></label>
+    <div class="kh-field-group">
+      <label class="kh-field"><textarea class="kh-field__input" name="text" placeholder=" " maxlength="1000"></textarea><span class="kh-field__label">Något mer? (valfritt)</span></label>
+      <p class="kh-field__support" id="ny-forklaring"></p>
+    </div>
+    <button class="kh-btn kh-btn--primary kh-btn--block" type="submit" id="ny-skicka">Fråga</button>
+  </form>
+</dialog>
+
+<dialog class="kh-sheet" id="ark-sak" aria-labelledby="sak-rubrik">
+  <form id="form-sak" class="ark-form">
+    <h2 class="kh-sheet__title" id="sak-rubrik"></h2>
+    <p class="kh-sheet__subtitle" id="sak-fraga"></p>
+    <p class="kh-text-body ark-text" id="sak-text"></p>
+    <div id="sak-svara">
+      <kh-segmented class="kh-segmented" role="radiogroup" aria-label="Ditt svar" id="sak-val">
+        <button type="button" role="radio" aria-checked="false" value="ja">Ja</button>
+        <button type="button" role="radio" aria-checked="false" value="kanske">Kanske</button>
+        <button type="button" role="radio" aria-checked="false" value="nej">Nej</button>
+      </kh-segmented>
+      <div class="kh-field-group">
+        <label class="kh-field"><textarea class="kh-field__input" name="kommentar" placeholder=" " maxlength="1000"></textarea><span class="kh-field__label">Kommentar (valfri)</span></label>
+      </div>
+      <button class="kh-btn kh-btn--primary kh-btn--block" type="submit">Spara svar</button>
+    </div>
+    <p class="kh-text-body" id="sak-svaret"></p>
+    <div class="kh-sheet__footer" id="sak-fot">
+      <button class="kh-btn kh-btn--text" type="button" id="sak-stang">Stäng</button>
+      <button class="kh-btn kh-btn--destructive-text" type="button" id="sak-radera">Radera</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="kh-dialog" id="dialog-radera" aria-labelledby="radera-rubrik">
+  <h2 class="kh-dialog__title" id="radera-rubrik">Radera saken?</h2>
+  <p class="kh-dialog__text" id="radera-text"></p>
+  <div class="kh-dialog__actions">
+    <button class="kh-btn kh-btn--text" type="button" id="radera-avbryt">Avbryt</button>
+    <button class="kh-btn kh-btn--destructive" type="button" id="radera-ja">Radera</button>
+  </div>
+</dialog>
+
+<dialog class="kh-sheet" id="ark-installningar" aria-labelledby="inst-rubrik">
+  <div class="ark-form">
+    <h2 class="kh-sheet__title" id="inst-rubrik">Inställningar</h2>
+    <span class="kh-text-caption">TEMA</span>
+    <kh-segmented class="kh-segmented" role="radiogroup" aria-label="Tema" id="tema-val">
+      <button type="button" role="radio" aria-checked="false" value="light">Ljust</button>
+      <button type="button" role="radio" aria-checked="false" value="dark">Mörkt</button>
+      <button type="button" role="radio" aria-checked="false" value="auto">Auto</button>
+    </kh-segmented>
+  </div>
+</dialog>
+
+<dialog class="kh-sheet" id="ark-om" aria-labelledby="om-rubrik">
+  <div class="ark-form">
+    <h2 class="kh-sheet__title" id="om-rubrik">Om Flyttlistan</h2>
+    <p class="kh-text-body">Vad som följer med när vi flyttar. Den som lägger in en sak frågar, den andra sidan svarar ja, kanske eller nej.</p>
+    <p class="kh-text-item-subtitle" id="om-version"></p>
+  </div>
+</dialog>
+</body>
+</html>

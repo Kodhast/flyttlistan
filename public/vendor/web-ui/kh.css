@@ -1,0 +1,1964 @@
+/*
+ * web-ui – android-ui:s utseende som ren CSS (kh-*). Facit är android-ui:s komponenter och
+ * Roborazzi-bilder; talen kommer ur tokens.css (genererad ur android-ui:s tokens.json).
+ *
+ * Ingen färg står här. Appen sätter färgerna och typsnitten (variablerna nedan, motsvarar AppTheme)
+ * och väljer djup med klassen kh-depth. Se README → "Appen sätter".
+ */
+
+/* ---------- Appens tema: standardvärden för det som inte är färg ---------- */
+
+/* :where ger noll specificitet, så att appens :root alltid vinner oavsett ordning. Sätt dem på :root. */
+:where(:root) {
+  --kh-font-body: system-ui, sans-serif;
+  --kh-font-heading: var(--kh-font-body);
+
+  /* De namngivna textstilarna (AppTypography), som font-förkortning. Standard Material 3:s typskala. */
+  --kh-type-screen-title: 400 36px/44px var(--kh-font-heading);
+  --kh-type-big-number: 400 28px/36px var(--kh-font-heading);
+  --kh-type-headline: 400 24px/32px var(--kh-font-heading);
+  --kh-type-section-title: 400 22px/28px var(--kh-font-heading);
+  --kh-type-quantity: var(--kh-type-section-title);
+  --kh-type-item-title: 500 16px/24px var(--kh-font-body);
+  --kh-type-item-subtitle: 400 12px/16px var(--kh-font-body);
+  --kh-type-body: 400 16px/24px var(--kh-font-body);
+  --kh-type-body-medium: 400 14px/20px var(--kh-font-body); /* Material 3:s bodyMedium: meddelandets text */
+  --kh-type-pill: 500 12px/16px var(--kh-font-body);
+  --kh-type-caption: 500 11px/16px var(--kh-font-body);
+  --kh-type-button: 500 14px/20px var(--kh-font-heading);
+  --kh-type-time-wheel: 500 45px/52px var(--kh-font-body); /* AppTypography.timeWheelSelected: tidsväljarens tal i mitten och kolonet */
+  --kh-tracking-screen-title: 0;
+  --kh-tracking-caption: 0.045em;
+
+  /* Kortstilen (AppCardStyle): luft, avstånd mellan innehållets delar, kontur (Fonder: 1px outline-variant). */
+  --kh-card-padding: var(--kh-space-m);
+  --kh-card-gap: var(--kh-space-xs);
+  --kh-card-border: none;
+
+  /* Knappstilen (AppButtonStyle): höjden; Fonder sätter 40px. */
+  --kh-button-height: 56px;
+
+  /* Avståndet mellan titel och undertext i en listrad (Dagboken: var(--kh-space-xs)). */
+  --kh-row-text-gap: 2px;
+
+  /* Ytan under en utfälld kh-foldout: radens ton. Husjakt sätter --kh-surface-variant i mörkt läge. */
+  --kh-foldout-surface: var(--kh-row-tint);
+
+  /*
+   * Oskärpan (AppBlur): bakom dialog och ark, och på innehållet som rullat in under sidhuvudet. 1 = på
+   * (standard, som AppTheme(blur = AppBlur())), 0 = av (som blur = null): då dagens slöja och inget sudd.
+   * Måtten är AppBlurs standardvärden; de står inte i tokens.json.
+   */
+  /* Material 3 Expressive: fastSpatialSpec, den fjädrande rörelsen (krysset, växelns knopp). */
+  --kh-spring-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+
+  --kh-blur: 1;
+  --kh-blur-behind-radius: 12px; /* behindRadius */
+  --kh-blur-scrim: 20%; /* scrimAlpha: slöjan med oskärpa; utan är den 32 % */
+  --kh-blur-header-radius: 8px; /* headerRadius (android-ui 3.11.1) */
+  --kh-blur-header-fade: 24px; /* headerFade (android-ui 3.11.1) */
+}
+
+/* Den som bett systemet om mindre genomskinlighet får slöjan utan sudd (Android: energisparläget stänger av oskärpan). */
+@media (prefers-reduced-transparency: reduce) {
+  :where(:root) { --kh-blur: 0; }
+}
+
+/*
+ * En tons färger gäller bara elementet som har tonen, som i Android: en pill i ett grönt kort är
+ * primärtonad tills den själv får en ton. Appen skriver sina toner som klasser, t.ex.
+ * .ton-gron { --kh-tone-container: …; --kh-tone-content: …; }
+ */
+@property --kh-tone-container { syntax: '*'; inherits: false; }
+@property --kh-tone-content { syntax: '*'; inherits: false; }
+
+/* ---------- Grund ---------- */
+
+.kh-app {
+  background: var(--kh-background);
+  color: var(--kh-on-background);
+  font: var(--kh-type-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.kh-text-screen-title { font: var(--kh-type-screen-title); letter-spacing: var(--kh-tracking-screen-title); }
+.kh-text-big-number { font: var(--kh-type-big-number); font-variant-numeric: tabular-nums; }
+.kh-text-headline { font: var(--kh-type-headline); }
+.kh-text-section-title { font: var(--kh-type-section-title); }
+.kh-text-quantity { font: var(--kh-type-quantity); font-variant-numeric: tabular-nums; }
+.kh-text-item-title { font: var(--kh-type-item-title); }
+.kh-text-item-subtitle { font: var(--kh-type-item-subtitle); color: var(--kh-on-surface-variant); }
+.kh-text-body { font: var(--kh-type-body); }
+.kh-text-caption { font: var(--kh-type-caption); letter-spacing: var(--kh-tracking-caption); }
+:is(.kh-text-screen-title, .kh-text-big-number, .kh-text-headline, .kh-text-section-title,
+    .kh-text-quantity, .kh-text-item-title, .kh-text-item-subtitle, .kh-text-body, .kh-text-caption) { margin: 0; }
+
+/*
+ * Compose trimmar radavståndet ovanför första och under sista raden (LineHeightStyle Trim.Both); text-box gör
+ * samma sak här, så att rader och kort får Androids höjd (Chrome 133 och senare).
+ */
+:is(.kh-text-screen-title, .kh-text-big-number, .kh-text-headline, .kh-text-section-title, .kh-text-quantity,
+    .kh-text-item-title, .kh-text-item-subtitle, .kh-text-body, .kh-text-caption,
+    .kh-row__title, .kh-row__subtitle, .kh-notice__title, .kh-notice__detail, .kh-field__support,
+    .kh-dialog__title, .kh-dialog__text, .kh-sheet__title, .kh-sheet__subtitle,
+    .kh-empty__title, .kh-empty__text, .kh-empty__note) {
+  text-box: trim-both text;
+}
+
+/* Ikonstorlekarna (IconSize). Ikonen är appens svg eller en mask; färgen är textens. */
+.kh-icon { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); flex: none; fill: currentColor; }
+.kh-icon--marker { inline-size: var(--kh-icon-marker); block-size: var(--kh-icon-marker); }
+.kh-icon--pill { inline-size: var(--kh-icon-pill); block-size: var(--kh-icon-pill); }
+.kh-icon--small { inline-size: var(--kh-icon-small); block-size: var(--kh-icon-small); }
+.kh-icon--button { inline-size: var(--kh-icon-button); block-size: var(--kh-icon-button); }
+.kh-icon--row { inline-size: var(--kh-icon-row); block-size: var(--kh-icon-row); }
+
+/* Bibliotekets egna ikoner (bock och pil) som mask, så att de tar textens färg. */
+:root {
+  --kh-mask-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E");
+  --kh-mask-add: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'/%3E%3C/svg%3E");
+  --kh-mask-remove: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 13H5v-2h14v2z'/%3E%3C/svg%3E");
+  --kh-mask-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z'/%3E%3C/svg%3E");
+}
+
+/* Tryckläget (Material 3:s state layer): ett lager i innehållets färg. */
+:is(.kh-btn, .kh-chip, .kh-segmented > *, .kh-row--clickable, a.kh-row, button.kh-row,
+    .kh-card--clickable, a.kh-card, button.kh-card, .kh-pill--clickable, button.kh-pill, .kh-snackbar__action, .kh-toolbar__tab, .kh-toolbar__action, .kh-menu__item, .kh-avatar--clickable, .kh-icon-btn, .kh-period__label) {
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.kh-btn, .kh-chip, .kh-segmented > *, .kh-row--clickable, a.kh-row, button.kh-row,
+    .kh-card--clickable, a.kh-card, button.kh-card, .kh-pill--clickable, button.kh-pill, .kh-snackbar__action, .kh-toolbar__tab, .kh-toolbar__action, .kh-menu__item, .kh-avatar--clickable, .kh-icon-btn, .kh-period__label)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+  z-index: -1;
+}
+/*
+ * Hovringen bara med mus: Chrome på Android behåller :hover efter ett tryck tills man trycker någon annanstans,
+ * så att lagret fastnade (Husjakt #518).
+ */
+@media (hover: hover) {
+  :is(.kh-btn, .kh-chip, .kh-segmented > *, .kh-row--clickable, a.kh-row, button.kh-row,
+      .kh-card--clickable, a.kh-card, button.kh-card, .kh-pill--clickable, button.kh-pill, .kh-snackbar__action, .kh-toolbar__tab, .kh-toolbar__action, .kh-menu__item, .kh-icon-btn, .kh-period__label):not(:disabled):hover::after { opacity: 0.08; }
+}
+:is(.kh-btn, .kh-chip, .kh-segmented > *, .kh-row--clickable, a.kh-row, button.kh-row,
+    .kh-card--clickable, a.kh-card, button.kh-card, .kh-pill--clickable, button.kh-pill, .kh-snackbar__action, .kh-toolbar__tab, .kh-toolbar__action, .kh-menu__item, .kh-icon-btn, .kh-period__label):not(:disabled):active::after { opacity: 0.1; }
+:is(.kh-btn, .kh-chip, .kh-segmented > *, .kh-row--clickable, a.kh-row, button.kh-row,
+    .kh-card--clickable, a.kh-card, button.kh-card, .kh-pill--clickable, button.kh-pill, .kh-snackbar__action, .kh-toolbar__tab, .kh-toolbar__action, .kh-menu__item, .kh-avatar--clickable, .kh-icon-btn, .kh-period__label):focus-visible {
+  outline: 2px solid var(--kh-primary);
+  outline-offset: 2px;
+}
+
+/* Det som inte räknas med eller inte går att välja (INACTIVE_ALPHA). */
+.kh-inactive { opacity: 0.55; }
+
+/* ---------- Kort (AppCard) ---------- */
+
+.kh-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kh-card-gap);
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin: 0;
+  padding: var(--kh-card-padding);
+  border: var(--kh-card-border);
+  border-radius: var(--kh-radius-card);
+  background-color: var(--kh-card);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+:is(a, button).kh-card, .kh-card--clickable { cursor: pointer; }
+/* Ett tonat kort (AppCard(tone = …)) har ingen kontur. */
+.kh-card--tone {
+  border: none;
+  background-color: var(--kh-tone-container, var(--kh-primary-container));
+}
+
+/* ---------- Listrad (ItemRow) ---------- */
+
+.kh-row {
+  display: flex;
+  align-items: center;
+  gap: var(--kh-space-m);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 56px;
+  margin: 0;
+  padding: var(--kh-space-s) var(--kh-space-m);
+  border: 0;
+  border-radius: var(--kh-radius-row);
+  background: none;
+  color: var(--kh-on-surface);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+:is(a, button).kh-row, .kh-row--clickable { cursor: pointer; }
+.kh-row--tinted { background-color: var(--kh-row-tint); }
+.kh-row--inactive { opacity: 0.55; }
+.kh-row__leading, .kh-row__trailing { display: flex; align-items: center; gap: var(--kh-space-s); flex: none; }
+.kh-row__leading { color: var(--kh-on-surface-variant); }
+.kh-row__text { display: flex; flex-direction: column; gap: var(--kh-row-text-gap); flex: 1; min-inline-size: 0; }
+.kh-row__title {
+  font: var(--kh-type-item-title);
+  color: var(--kh-on-surface);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.kh-row__subtitle { font: var(--kh-type-item-subtitle); color: var(--kh-on-surface-variant); }
+.kh-row__highlight { color: var(--kh-primary); }
+.kh-row--done :is(.kh-row__title, .kh-row__subtitle) { color: var(--kh-on-surface-variant); text-decoration: line-through; }
+/* En färgad vänsterkant (personens färg, en status): style="--kh-accent: …". */
+.kh-row--accent { position: relative; }
+.kh-row--accent::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 4px;
+  border-radius: 2px;
+  background: var(--kh-accent);
+}
+/* Pilen: raden öppnar en annan skärm. */
+.kh-chevron {
+  display: inline-block;
+  flex: none;
+  inline-size: var(--kh-icon-standard);
+  block-size: var(--kh-icon-standard);
+  background: currentColor;
+  -webkit-mask: var(--kh-mask-chevron) center / contain no-repeat;
+  mask: var(--kh-mask-chevron) center / contain no-repeat;
+}
+.kh-row .kh-chevron, .kh-row__trailing .kh-chevron { color: var(--kh-on-surface-variant); }
+.kh-chevron:dir(rtl) { transform: scaleX(-1); }
+
+/* ---------- Utfällbar rad (Foldout) ---------- */
+
+/*
+ * <div class="kh-foldout">
+ *   <button class="kh-row kh-foldout__header" aria-expanded="false" aria-controls="x">
+ *     <div class="kh-row__text">…</div> <svg class="kh-icon kh-foldout__chevron">…</svg>
+ *   </button>
+ *   <div class="kh-foldout__content" id="x">…</div>  (bara när den är utfälld, eller hidden)
+ * </div>
+ * Utfälld (aria-expanded="true") ligger hela delen – rubrik och innehåll – på en tonad yta med radens hörn,
+ * så att det syns vad som hör till den; fält och kort på ytan behåller sin egen färg. Chevronen vänds.
+ */
+.kh-foldout { display: flex; flex-direction: column; border-radius: var(--kh-radius-row); transition: background-color 150ms ease; }
+.kh-foldout:has(> .kh-foldout__header[aria-expanded='true']) { background-color: var(--kh-foldout-surface); }
+.kh-foldout__chevron { flex: none; color: var(--kh-on-surface-variant); transition: transform 200ms ease; }
+.kh-foldout__header[aria-expanded='true'] .kh-foldout__chevron { transform: rotate(180deg); }
+.kh-foldout__content { display: flex; flex-direction: column; padding-block-end: var(--kh-space-s); }
+.kh-foldout__content[hidden] { display: none; }
+/* Radens knappar sist i det utfällda: appens först, Radera (kh-btn--destructive-text) sist (android-ui #118). */
+.kh-foldout__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kh-space-s); padding-inline: var(--kh-space-m); }
+
+/* ---------- Svep åt vänster (SwipeToDelete, SwipeToHide) ---------- */
+
+/*
+ * <kh-swipe label="Radera"> <div class="kh-foldout">…</div> </kh-swipe>   (tone="hide": Dölj/Arkivera)
+ * Raden följer fingret (--kh-swipe-offset); bakom syns label i högerkanten på felfärgen, bara medan den dras.
+ * Raden får kortets yta, så att bakgrunden bara syns där den dragits undan.
+ */
+kh-swipe { display: block; position: relative; overflow: hidden; border-radius: var(--kh-radius-row); touch-action: pan-y; }
+.kh-swipe__background {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: var(--kh-space-l);
+  border-radius: inherit;
+  background-color: var(--kh-error-container);
+  color: var(--kh-on-error-container);
+  font: var(--kh-type-button);
+}
+kh-swipe[tone='hide'] .kh-swipe__background { background-color: var(--kh-primary-container); color: var(--kh-on-primary-container); }
+kh-swipe[data-state] .kh-swipe__background { display: flex; }
+kh-swipe > :not(.kh-swipe__background) {
+  position: relative;
+  border-radius: inherit;
+  background-color: var(--kh-card);
+  transform: translateX(var(--kh-swipe-offset, 0px));
+}
+kh-swipe[data-state='returning'] > :not(.kh-swipe__background) { transition: transform 200ms ease; }
+/*
+ * En raderbar rad i en utfälld kh-foldout (Foldout(inTintedFoldout), Husjakt #543 variant A):
+ * <kh-swipe class="kh-swipe--in-foldout"> <div class="kh-foldout">…</div> </kh-swipe> i den yttre radens __content
+ * (eller runt en vanlig kh-row, som då alltid är platt). Stängd ligger raden på den tonade ytan, platt som en vanlig rad (fortfarande ogenomskinlig, så att svepets bakgrund
+ * bara syns där den dragits undan); öppen får den kortets yta, så att det syns vilken som är öppen. Indragen som i android-ui.
+ */
+kh-swipe.kh-swipe--in-foldout { margin-inline: var(--kh-space-s); }
+kh-swipe.kh-swipe--in-foldout > :not(.kh-swipe__background) { background-color: var(--kh-foldout-surface); }
+kh-swipe.kh-swipe--in-foldout > .kh-foldout:has(> .kh-foldout__header[aria-expanded='true']) { background-color: var(--kh-card); }
+
+/* ---------- Kryss (MorphingCheck) och kryssrad (CheckRow) ---------- */
+
+/*
+ * <input type="checkbox" class="kh-check">: 40 stort, en ring i primärfärgen som fjädrar till en fylld kaka med
+ * bock (Material 3:s Cookie9Sided) när den kryssas. Kakan är en månghörning med lika många hörn som cirkeln, så att
+ * formen glider mellan dem. Står krysset i en .kh-check-row är hela raden tryckytan (en <label>).
+ */
+:where(:root) {
+  --kh-check-circle: polygon(50.0% 0.0%, 51.7% 0.0%, 53.5% 0.1%, 55.2% 0.3%, 57.0% 0.5%, 58.7% 0.8%, 60.4% 1.1%, 62.1% 1.5%, 63.8% 1.9%, 65.5% 2.4%, 67.1% 3.0%, 68.7% 3.6%, 70.3% 4.3%, 71.9% 5.1%, 73.5% 5.9%, 75.0% 6.7%, 76.5% 7.6%, 78.0% 8.5%, 79.4% 9.5%, 80.8% 10.6%, 82.1% 11.7%, 83.5% 12.8%, 84.7% 14.0%, 86.0% 15.3%, 87.2% 16.5%, 88.3% 17.9%, 89.4% 19.2%, 90.5% 20.6%, 91.5% 22.0%, 92.4% 23.5%, 93.3% 25.0%, 94.1% 26.5%, 94.9% 28.1%, 95.7% 29.7%, 96.4% 31.3%, 97.0% 32.9%, 97.6% 34.5%, 98.1% 36.2%, 98.5% 37.9%, 98.9% 39.6%, 99.2% 41.3%, 99.5% 43.0%, 99.7% 44.8%, 99.9% 46.5%, 100.0% 48.3%, 100.0% 50.0%, 100.0% 51.7%, 99.9% 53.5%, 99.7% 55.2%, 99.5% 57.0%, 99.2% 58.7%, 98.9% 60.4%, 98.5% 62.1%, 98.1% 63.8%, 97.6% 65.5%, 97.0% 67.1%, 96.4% 68.7%, 95.7% 70.3%, 94.9% 71.9%, 94.1% 73.5%, 93.3% 75.0%, 92.4% 76.5%, 91.5% 78.0%, 90.5% 79.4%, 89.4% 80.8%, 88.3% 82.1%, 87.2% 83.5%, 86.0% 84.7%, 84.7% 86.0%, 83.5% 87.2%, 82.1% 88.3%, 80.8% 89.4%, 79.4% 90.5%, 78.0% 91.5%, 76.5% 92.4%, 75.0% 93.3%, 73.5% 94.1%, 71.9% 94.9%, 70.3% 95.7%, 68.7% 96.4%, 67.1% 97.0%, 65.5% 97.6%, 63.8% 98.1%, 62.1% 98.5%, 60.4% 98.9%, 58.7% 99.2%, 57.0% 99.5%, 55.2% 99.7%, 53.5% 99.9%, 51.7% 100.0%, 50.0% 100.0%, 48.3% 100.0%, 46.5% 99.9%, 44.8% 99.7%, 43.0% 99.5%, 41.3% 99.2%, 39.6% 98.9%, 37.9% 98.5%, 36.2% 98.1%, 34.5% 97.6%, 32.9% 97.0%, 31.3% 96.4%, 29.7% 95.7%, 28.1% 94.9%, 26.5% 94.1%, 25.0% 93.3%, 23.5% 92.4%, 22.0% 91.5%, 20.6% 90.5%, 19.2% 89.4%, 17.9% 88.3%, 16.5% 87.2%, 15.3% 86.0%, 14.0% 84.7%, 12.8% 83.5%, 11.7% 82.1%, 10.6% 80.8%, 9.5% 79.4%, 8.5% 78.0%, 7.6% 76.5%, 6.7% 75.0%, 5.9% 73.5%, 5.1% 71.9%, 4.3% 70.3%, 3.6% 68.7%, 3.0% 67.1%, 2.4% 65.5%, 1.9% 63.8%, 1.5% 62.1%, 1.1% 60.4%, 0.8% 58.7%, 0.5% 57.0%, 0.3% 55.2%, 0.1% 53.5%, 0.0% 51.7%, 0.0% 50.0%, 0.0% 48.3%, 0.1% 46.5%, 0.3% 44.8%, 0.5% 43.0%, 0.8% 41.3%, 1.1% 39.6%, 1.5% 37.9%, 1.9% 36.2%, 2.4% 34.5%, 3.0% 32.9%, 3.6% 31.3%, 4.3% 29.7%, 5.1% 28.1%, 5.9% 26.5%, 6.7% 25.0%, 7.6% 23.5%, 8.5% 22.0%, 9.5% 20.6%, 10.6% 19.2%, 11.7% 17.9%, 12.8% 16.5%, 14.0% 15.3%, 15.3% 14.0%, 16.5% 12.8%, 17.9% 11.7%, 19.2% 10.6%, 20.6% 9.5%, 22.0% 8.5%, 23.5% 7.6%, 25.0% 6.7%, 26.5% 5.9%, 28.1% 5.1%, 29.7% 4.3%, 31.3% 3.6%, 32.9% 3.0%, 34.5% 2.4%, 36.2% 1.9%, 37.9% 1.5%, 39.6% 1.1%, 41.3% 0.8%, 43.0% 0.5%, 44.8% 0.3%, 46.5% 0.1%, 48.3% 0.0%);
+  --kh-check-cookie: polygon(50.0% 0.0%, 51.7% 0.1%, 53.5% 0.3%, 55.2% 0.7%, 56.9% 1.2%, 58.5% 1.9%, 60.1% 2.7%, 61.5% 3.7%, 62.9% 4.9%, 64.2% 6.3%, 65.0% 8.7%, 67.2% 7.4%, 69.1% 7.1%, 70.9% 7.1%, 72.7% 7.3%, 74.4% 7.7%, 76.1% 8.2%, 77.7% 8.9%, 79.3% 9.7%, 80.8% 10.6%, 82.1% 11.7%, 83.4% 12.9%, 84.6% 14.2%, 85.7% 15.5%, 86.6% 17.0%, 87.4% 18.6%, 88.1% 20.2%, 88.6% 21.9%, 88.9% 23.7%, 89.0% 25.6%, 88.1% 28.0%, 90.6% 28.4%, 92.2% 29.4%, 93.6% 30.6%, 94.8% 31.9%, 95.9% 33.3%, 96.9% 34.8%, 97.7% 36.3%, 98.3% 37.9%, 98.9% 39.6%, 99.2% 41.3%, 99.5% 43.0%, 99.5% 44.8%, 99.5% 46.5%, 99.3% 48.3%, 98.9% 50.0%, 98.3% 51.7%, 97.6% 53.3%, 96.7% 54.9%, 95.5% 56.4%, 93.3% 57.6%, 95.0% 59.6%, 95.6% 61.4%, 95.9% 63.2%, 96.0% 64.9%, 95.9% 66.7%, 95.7% 68.5%, 95.3% 70.2%, 94.8% 71.8%, 94.1% 73.5%, 93.3% 75.0%, 92.4% 76.5%, 91.3% 77.9%, 90.1% 79.2%, 88.8% 80.3%, 87.4% 81.4%, 85.9% 82.4%, 84.3% 83.2%, 82.6% 83.8%, 80.8% 84.2%, 78.3% 83.7%, 78.3% 86.2%, 77.6% 88.0%, 76.7% 89.6%, 75.6% 91.0%, 74.4% 92.3%, 73.1% 93.5%, 71.7% 94.6%, 70.3% 95.5%, 68.7% 96.3%, 67.1% 97.0%, 65.4% 97.5%, 63.7% 97.9%, 62.0% 98.1%, 60.2% 98.2%, 58.5% 98.1%, 56.7% 97.9%, 55.0% 97.5%, 53.3% 96.9%, 51.6% 95.9%, 50.0% 94.0%, 48.4% 95.9%, 46.7% 96.9%, 45.0% 97.5%, 43.3% 97.9%, 41.5% 98.1%, 39.8% 98.2%, 38.0% 98.1%, 36.3% 97.9%, 34.6% 97.5%, 32.9% 97.0%, 31.3% 96.3%, 29.7% 95.5%, 28.3% 94.6%, 26.9% 93.5%, 25.6% 92.3%, 24.4% 91.0%, 23.3% 89.6%, 22.4% 88.0%, 21.7% 86.2%, 21.7% 83.7%, 19.2% 84.2%, 17.4% 83.8%, 15.7% 83.2%, 14.1% 82.4%, 12.6% 81.4%, 11.2% 80.3%, 9.9% 79.2%, 8.7% 77.9%, 7.6% 76.5%, 6.7% 75.0%, 5.9% 73.5%, 5.2% 71.8%, 4.7% 70.2%, 4.3% 68.5%, 4.1% 66.7%, 4.0% 64.9%, 4.1% 63.2%, 4.4% 61.4%, 5.0% 59.6%, 6.7% 57.6%, 4.5% 56.4%, 3.3% 54.9%, 2.4% 53.3%, 1.7% 51.7%, 1.1% 50.0%, 0.7% 48.3%, 0.5% 46.5%, 0.5% 44.8%, 0.5% 43.0%, 0.8% 41.3%, 1.1% 39.6%, 1.7% 37.9%, 2.3% 36.3%, 3.1% 34.8%, 4.1% 33.3%, 5.2% 31.9%, 6.4% 30.6%, 7.8% 29.4%, 9.4% 28.4%, 11.9% 28.0%, 11.0% 25.6%, 11.1% 23.7%, 11.4% 21.9%, 11.9% 20.2%, 12.6% 18.6%, 13.4% 17.0%, 14.3% 15.5%, 15.4% 14.2%, 16.6% 12.9%, 17.9% 11.7%, 19.2% 10.6%, 20.7% 9.7%, 22.3% 8.9%, 23.9% 8.2%, 25.6% 7.7%, 27.3% 7.3%, 29.1% 7.1%, 30.9% 7.1%, 32.8% 7.4%, 35.0% 8.7%, 35.8% 6.3%, 37.1% 4.9%, 38.5% 3.7%, 39.9% 2.7%, 41.5% 1.9%, 43.1% 1.2%, 44.8% 0.7%, 46.5% 0.3%, 48.3% 0.1%);
+}
+.kh-check {
+  appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 40px;
+  block-size: 40px;
+  margin: 4px;
+  border: 2.5px solid var(--kh-primary);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 350ms var(--kh-spring-fast), transform 150ms ease;
+}
+.kh-check::before, .kh-check::after { content: ''; position: absolute; inset: -1.25px; }
+/* Kakan: ritas innanför ringens halva linjebredd och glider från cirkel till kaka. */
+.kh-check::before {
+  background: var(--kh-primary);
+  clip-path: var(--kh-check-circle);
+  opacity: 0;
+  transition: clip-path 350ms var(--kh-spring-fast), opacity 350ms var(--kh-spring-fast);
+}
+.kh-check::after {
+  inset: 0;
+  margin: auto;
+  inline-size: var(--kh-icon-row);
+  block-size: var(--kh-icon-row);
+  background: var(--kh-on-primary);
+  -webkit-mask: var(--kh-mask-check) center / contain no-repeat;
+  mask: var(--kh-mask-check) center / contain no-repeat;
+  opacity: 0;
+  transition: opacity 350ms ease;
+}
+.kh-check:checked { border-color: transparent; }
+.kh-check:checked::before { clip-path: var(--kh-check-cookie); opacity: 1; }
+.kh-check:checked::after { opacity: 1; }
+.kh-check:focus-visible { outline: 2px solid var(--kh-primary); outline-offset: 2px; }
+.kh-check:disabled { cursor: default; }
+
+/*
+ * <label class="kh-row kh-check-row"> med krysset i .kh-row__leading: ikryssad är raden klar (överstruken, dämpad)
+ * och tonad, som CheckRow(done = checked, tinted = checked). .kh-check-row--plain behåller raden som den är (ett val
+ * där kryss betyder "ta med", Fonders import). Med en egen öppna-yta: krysset ensamt i __leading med aria-label och
+ * raden som en vanlig .kh-row.
+ */
+.kh-check-row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.kh-check-row > .kh-row__leading, .kh-row__leading:has(> .kh-check) { inline-size: 48px; justify-content: center; }
+.kh-check-row:not(.kh-check-row--plain):has(.kh-check:checked) { background-color: var(--kh-row-tint); }
+.kh-check-row:not(.kh-check-row--plain):has(.kh-check:checked) :is(.kh-row__title, .kh-row__subtitle) {
+  color: var(--kh-on-surface-variant);
+  text-decoration: line-through;
+}
+.kh-check-row:has(.kh-check:disabled) { cursor: default; }
+
+/* ---------- Växel (SwitchControl) och reglagerad (SwitchRow) ---------- */
+
+/*
+ * <input type="checkbox" role="switch" class="kh-switch">: Material 3:s växel, 52 × 32. Av: kantat spår och en
+ * liten knopp i outline; på: spåret i primärfärgen och en större knopp i on-primary; nedtryckt växer knoppen.
+ * I en <label class="kh-row kh-switch-row"> är hela raden tryckytan; .kh-switch-row--inactive tonar ned texten men
+ * inte växeln (den ska gå att slå på igen).
+ */
+.kh-switch {
+  --kh-switch-knob: 16px;
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 52px;
+  block-size: 32px;
+  margin: 8px 0;
+  border: 2px solid var(--kh-outline);
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-surface-variant);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.kh-switch::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 14px;
+  inline-size: var(--kh-switch-knob);
+  block-size: var(--kh-switch-knob);
+  border-radius: 50%;
+  background-color: var(--kh-outline);
+  translate: -50% -50%;
+  transition: inset-inline-start 300ms var(--kh-spring-fast), inline-size 150ms ease, block-size 150ms ease, background-color 150ms ease;
+}
+.kh-switch:checked { --kh-switch-knob: 24px; border-color: var(--kh-primary); background-color: var(--kh-primary); }
+.kh-switch:checked::before { inset-inline-start: 34px; background-color: var(--kh-on-primary); }
+.kh-switch:not(:disabled):active, .kh-switch-row:not(:has(.kh-switch:disabled)):active .kh-switch { --kh-switch-knob: 28px; }
+.kh-switch:focus-visible { outline: 2px solid var(--kh-primary); outline-offset: 2px; }
+/* Inaktiv: Material 3:s inaktiva färger. */
+.kh-switch:disabled { border-color: color-mix(in srgb, var(--kh-on-surface) 12%, transparent); background-color: color-mix(in srgb, var(--kh-surface-variant) 12%, transparent); cursor: default; }
+.kh-switch:disabled::before { background-color: color-mix(in srgb, var(--kh-on-surface) 38%, transparent); }
+.kh-switch:disabled:checked { border-color: transparent; background-color: color-mix(in srgb, var(--kh-on-surface) 12%, transparent); }
+.kh-switch:disabled:checked::before { background-color: var(--kh-card); }
+.kh-switch-row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.kh-switch-row:has(.kh-switch:disabled) { cursor: default; }
+.kh-switch-row--inactive .kh-row__text { opacity: 0.55; }
+
+/* ---------- Stegaren (QuantityStepper): <kh-stepper>, kh.js ---------- */
+
+/*
+ * Antal − och + i radtonens spår: två runda knappar i kortens färg och värdet emellan (quantity-stilen, minst 48
+ * brett). Knapparna är 44 (ReseApoteket); --kh-stepper-button: 48px ger full tryckyta (Dagboken). kh.js bygger
+ * knapparna och stänger av den som når gränsen. .kh-stepper-field ställer etiketten bredvid (showLabel).
+ */
+kh-stepper {
+  --kh-stepper-button: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kh-space-xs);
+  padding: var(--kh-space-xs);
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-row-tint);
+}
+.kh-stepper__button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--kh-stepper-button);
+  block-size: var(--kh-stepper-button);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-card);
+  color: var(--kh-on-surface);
+  cursor: pointer;
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.kh-stepper__button::before {
+  content: '';
+  inline-size: var(--kh-icon-standard);
+  block-size: var(--kh-icon-standard);
+  background: currentColor;
+  -webkit-mask: var(--kh-mask-remove) center / contain no-repeat;
+  mask: var(--kh-mask-remove) center / contain no-repeat;
+}
+.kh-stepper__button--increase::before { -webkit-mask-image: var(--kh-mask-add); mask-image: var(--kh-mask-add); }
+.kh-stepper__button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+  z-index: -1;
+}
+.kh-stepper__button:not(:disabled):active::after { opacity: 0.1; }
+@media (hover: hover) {
+  .kh-stepper__button:not(:disabled):hover::after { opacity: 0.08; }
+}
+.kh-stepper__button:focus-visible { outline: 2px solid var(--kh-primary); outline-offset: 2px; }
+/* Inaktiv: Material 3:s FilledIconButton (on-surface 12 % och 38 %). */
+.kh-stepper__button:disabled {
+  background-color: color-mix(in srgb, var(--kh-on-surface) 12%, transparent);
+  color: color-mix(in srgb, var(--kh-on-surface) 38%, transparent);
+  cursor: default;
+}
+.kh-stepper__value {
+  min-inline-size: 48px;
+  font: var(--kh-type-quantity);
+  color: var(--kh-on-surface);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.kh-stepper-field { display: inline-flex; align-items: center; gap: var(--kh-space-m); }
+.kh-stepper-field__label { font: var(--kh-type-item-title); color: var(--kh-on-surface-variant); }
+
+/* ---------- Avdelare (AppDivider) ---------- */
+
+.kh-divider {
+  block-size: 1px;
+  margin: 0 var(--kh-space-m);
+  border: 0;
+  background: var(--kh-outline-variant);
+  flex: none;
+}
+
+/* ---------- Knapp (AppButton) ---------- */
+
+.kh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kh-space-s);
+  box-sizing: border-box;
+  min-block-size: var(--kh-button-height);
+  min-inline-size: 58px;
+  margin: 0;
+  padding: var(--kh-space-s) var(--kh-space-xl);
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-secondary-container);
+  color: var(--kh-on-secondary-container);
+  font: var(--kh-type-button);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.kh-btn > svg { inline-size: var(--kh-icon-button); block-size: var(--kh-icon-button); flex: none; fill: currentColor; }
+/* Standard är tonad (Secondary, android-ui 4.0.0); den fyllda --primary är vyns primära handling, högst en per
+   vy (skill android:designregler, D-3). --secondary finns kvar som namn för den tonade. */
+.kh-btn--primary { background-color: var(--kh-primary); color: var(--kh-on-primary); }
+.kh-btn--secondary { background-color: var(--kh-secondary-container); color: var(--kh-on-secondary-container); }
+.kh-btn--outlined {
+  background-color: transparent;
+  color: var(--kh-on-surface-variant);
+  box-shadow: inset 0 0 0 1px var(--kh-outline-variant);
+}
+.kh-btn--text {
+  background-color: transparent;
+  color: var(--kh-primary);
+  padding-inline: var(--kh-space-m);
+}
+.kh-btn--destructive { background-color: var(--kh-error); color: var(--kh-on-error); }
+/* Radera sist bland en rads åtgärder (DestructiveText); frågar sedan i kh-dialog. */
+.kh-btn--destructive-text { background-color: transparent; color: var(--kh-error); padding-inline: var(--kh-space-m); }
+/* Den lägre knappen för rubrikraden (compact); tryckytan är ändå 48. */
+.kh-btn--compact { min-block-size: 40px; }
+.kh-btn--compact::before { content: ''; position: absolute; inset: -4px 0; }
+.kh-btn--block { display: flex; inline-size: 100%; }
+.kh-btn:disabled:not([aria-busy='true']), .kh-btn[aria-disabled='true']:not([aria-busy='true']) {
+  background-color: color-mix(in srgb, var(--kh-on-surface) 10%, transparent);
+  color: color-mix(in srgb, var(--kh-on-surface) 38%, transparent);
+  cursor: default;
+}
+.kh-btn:is(.kh-btn--text, .kh-btn--outlined):disabled:not([aria-busy='true']) { background-color: transparent; }
+.kh-btn--outlined:disabled { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kh-on-surface) 12%, transparent); }
+/* En knapp som arbetar (aria-busy) är inaktiv men behåller sina färger – upptagen, inte avstängd. */
+.kh-btn[aria-busy='true'] { cursor: progress; pointer-events: none; }
+
+/* ---------- Valchip (AppFilterChip) ---------- */
+
+.kh-chips { display: flex; flex-wrap: wrap; gap: var(--kh-space-s); }
+.kh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kh-space-s);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: 36px;
+  margin: 0;
+  padding: 0 var(--kh-space-l);
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--kh-outline-variant);
+  color: var(--kh-on-surface);
+  font: var(--kh-type-pill);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.kh-chip:has(> svg:first-child), .kh-chip:is([aria-pressed='true'], [aria-checked='true'], .kh-chip--selected) { padding-inline-start: var(--kh-space-s); }
+.kh-chip > svg { inline-size: var(--kh-icon-small); block-size: var(--kh-icon-small); flex: none; fill: currentColor; color: var(--kh-primary); }
+.kh-chip__label { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+.kh-chip__value, .kh-chip__pending { margin-inline-start: calc(var(--kh-space-xs) - var(--kh-space-s)); }
+.kh-chip:is([aria-pressed='true'], [aria-checked='true'], .kh-chip--selected) {
+  background-color: var(--kh-primary-container);
+  color: var(--kh-on-primary-container);
+  box-shadow: none;
+}
+/* Valt: bocken ersätter ikonen. */
+.kh-chip:is([aria-pressed='true'], [aria-checked='true'], .kh-chip--selected) > svg { display: none; }
+.kh-chip:is([aria-pressed='true'], [aria-checked='true'], .kh-chip--selected)::before {
+  content: '';
+  inline-size: var(--kh-icon-small);
+  block-size: var(--kh-icon-small);
+  flex: none;
+  background: currentColor;
+  -webkit-mask: var(--kh-mask-check) center / contain no-repeat;
+  mask: var(--kh-mask-check) center / contain no-repeat;
+}
+/* Det aktiva bland flera valda: fylld primärfärg. */
+.kh-chip--emphasized:is([aria-pressed='true'], [aria-checked='true'], .kh-chip--selected) { background-color: var(--kh-primary); color: var(--kh-on-primary); }
+.kh-chip:disabled {
+  color: color-mix(in srgb, var(--kh-on-surface) 38%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kh-on-surface) 12%, transparent);
+  cursor: default;
+}
+.kh-chip:disabled > svg { color: inherit; }
+.kh-chip:disabled:is([aria-pressed='true'], [aria-checked='true'], .kh-chip--selected) {
+  background-color: color-mix(in srgb, var(--kh-on-surface) 12%, transparent);
+  box-shadow: none;
+}
+/* Väntande (ChipPending): dämpad yta och streckad kant; läget bärs av ikon och text, inte bara färg. */
+.kh-chip--pending,
+.kh-chip--pending:is([aria-pressed='true'], [aria-checked='true'], .kh-chip--selected) {
+  background-color: var(--kh-surface-variant);
+  color: var(--kh-on-surface-variant);
+  box-shadow: none;
+  outline: 1px dashed var(--kh-outline);
+  outline-offset: -1px;
+}
+.kh-chip--pending > svg { display: block; color: inherit; }
+.kh-chip--pending::before { display: none; }
+
+/* ---------- Segmentval (AppSegmentedChoice) ---------- */
+
+.kh-segmented { display: flex; inline-size: 100%; }
+.kh-segmented > * {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kh-space-s);
+  box-sizing: border-box;
+  min-inline-size: 48px;
+  min-block-size: 40px;
+  margin: 0;
+  margin-inline-start: -1px;
+  padding: 0 var(--kh-space-m);
+  border: 1px solid var(--kh-outline);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--kh-on-surface);
+  font: var(--kh-type-pill);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.kh-segmented > :first-child { margin-inline-start: 0; border-start-start-radius: var(--kh-radius-pill); border-end-start-radius: var(--kh-radius-pill); }
+.kh-segmented > :last-child { border-start-end-radius: var(--kh-radius-pill); border-end-end-radius: var(--kh-radius-pill); }
+.kh-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
+  background-color: var(--kh-primary-container);
+  color: var(--kh-on-primary-container);
+}
+.kh-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'])::before {
+  content: '';
+  inline-size: var(--kh-icon-small);
+  block-size: var(--kh-icon-small);
+  flex: none;
+  background: currentColor;
+  -webkit-mask: var(--kh-mask-check) center / contain no-repeat;
+  mask: var(--kh-mask-check) center / contain no-repeat;
+}
+
+/* ---------- Pill (InfoPill) ---------- */
+
+.kh-pills { display: flex; flex-wrap: wrap; gap: var(--kh-space-s); align-items: center; }
+.kh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kh-space-xs);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: var(--kh-space-xs) var(--kh-space-m);
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-tone-container, var(--kh-primary-container));
+  color: var(--kh-tone-content, var(--kh-on-primary-container));
+  font: var(--kh-type-pill);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kh-pill > svg { inline-size: var(--kh-icon-pill); block-size: var(--kh-icon-pill); flex: none; fill: currentColor; }
+.kh-pill__text { overflow: hidden; text-overflow: ellipsis; }
+/* En klickbar pill har minst 48 tryckyta utan att se större ut. */
+:is(button.kh-pill, .kh-pill--clickable) { cursor: pointer; }
+:is(button.kh-pill, .kh-pill--clickable)::before { content: ''; position: absolute; inset: -12px -4px; }
+.kh-pill--square { border-radius: var(--kh-radius-small-tile); }
+
+/* ---------- Meddelanderad (NoticeBanner) ---------- */
+
+.kh-notice {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--kh-space-m);
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin: 0;
+  padding: var(--kh-card-padding);
+  border: 0;
+  border-radius: var(--kh-radius-card);
+  background-color: var(--kh-tone-container, var(--kh-primary-container));
+  color: var(--kh-tone-content, var(--kh-on-primary-container));
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+:is(a, button).kh-notice { cursor: pointer; }
+.kh-notice > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); flex: none; fill: currentColor; }
+.kh-notice__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--kh-space-xs); flex: 1; min-inline-size: 0; }
+.kh-notice__title { font: var(--kh-type-item-title); }
+.kh-notice__detail { font: var(--kh-type-caption); letter-spacing: var(--kh-tracking-caption); }
+.kh-notice .kh-chevron { color: inherit; }
+
+/* ---------- Textfält (AppTextField) ---------- */
+
+/*
+ * <label class="kh-field">
+ *   <input class="kh-field__input" placeholder=" "> <span class="kh-field__label">Namn</span>
+ *   <span class="kh-field__suffix">mg</span>
+ * </label>
+ * <p class="kh-field__support">Hjälptext</p>
+ * Etiketten står i fältet när det är tomt och på kanten när det har text eller fokus (placeholder=" " krävs).
+ * Fel: aria-invalid="true" på fältet och kh-field__support--error på texten under.
+ * En ikon sist i fältet (trailingIcon) är en svg; en ikon som gör något är en kh-icon-btn med aria-label,
+ * t.ex. kalendern som öppnar tidsväljaren. Ikonen står då 12 från kanten, som Material 3:s.
+ */
+.kh-field-group { display: flex; flex-direction: column; }
+.kh-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--kh-space-s);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 56px;
+  margin-block-start: 8px;
+  padding: 0 var(--kh-space-l);
+  border-radius: var(--kh-radius-field);
+  background-color: var(--kh-card);
+  box-shadow: inset 0 0 0 1px var(--kh-outline-variant);
+  color: var(--kh-on-surface);
+  cursor: text;
+  transition: box-shadow 150ms ease;
+}
+.kh-field__input {
+  flex: 1;
+  min-inline-size: 0;
+  align-self: stretch;
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--kh-space-l) 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: var(--kh-type-body);
+  caret-color: var(--kh-primary);
+}
+textarea.kh-field__input { resize: none; min-block-size: 56px; field-sizing: content; }
+.kh-field__input::placeholder { color: transparent; }
+.kh-field__label {
+  position: absolute;
+  inset-inline-start: calc(var(--kh-space-l) - var(--kh-space-xs));
+  inset-block-start: 16px;
+  max-inline-size: calc(100% - 2 * var(--kh-space-l));
+  padding: 0 var(--kh-space-xs);
+  color: var(--kh-on-surface-variant);
+  font: var(--kh-type-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transform-origin: left top;
+  transition: transform 150ms ease, font 150ms ease, inset-block-start 150ms ease;
+}
+/*
+ * Etiketten på kanten, mitt på kantlinjen som i AppTextField, vilken radhöjd appen än ger den:
+ * övre halvan genomskinlig, den nedre i fältets yta, så att kanten bryts bakom texten.
+ */
+.kh-field:has(.kh-field__input:focus, .kh-field__input:not(:placeholder-shown)) .kh-field__label {
+  inset-block-start: 0;
+  transform: translateY(-50%);
+  font: var(--kh-type-item-subtitle);
+  background: linear-gradient(transparent 50%, var(--kh-card) 50%);
+}
+.kh-field__suffix { color: var(--kh-on-surface-variant); font: var(--kh-type-body); flex: none; }
+.kh-field > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); flex: none; fill: currentColor; color: var(--kh-on-surface-variant); }
+.kh-field > .kh-icon-btn { margin-inline-end: calc(-1 * var(--kh-space-l)); color: var(--kh-on-surface-variant); }
+.kh-field:focus-within { box-shadow: inset 0 0 0 2px var(--kh-primary); }
+.kh-field:focus-within .kh-field__label { color: var(--kh-primary); }
+.kh-field:has(.kh-field__input[aria-invalid='true']) { box-shadow: inset 0 0 0 1px var(--kh-error); }
+.kh-field:has(.kh-field__input[aria-invalid='true']):focus-within { box-shadow: inset 0 0 0 2px var(--kh-error); }
+.kh-field:has(.kh-field__input[aria-invalid='true']) :is(.kh-field__label, .kh-field__input) { color: var(--kh-error); }
+.kh-field:has(.kh-field__input:disabled) { color: color-mix(in srgb, var(--kh-on-surface) 38%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kh-on-surface) 12%, transparent); cursor: default; }
+.kh-field__support {
+  margin: 0;
+  padding: var(--kh-space-xs) var(--kh-space-l) 0;
+  color: var(--kh-on-surface-variant);
+  font: var(--kh-type-item-subtitle);
+}
+.kh-field__support--error { color: var(--kh-error); }
+
+/* ---------- Dialog (ConfirmDialog) ---------- */
+
+/* <dialog class="kh-dialog"> med showModal(). */
+.kh-dialog {
+  box-sizing: border-box;
+  inline-size: min(560px, calc(100vw - 2 * var(--kh-space-xl)));
+  min-inline-size: 280px;
+  max-inline-size: 560px;
+  margin: auto;
+  padding: var(--kh-space-xl);
+  border: 0;
+  border-radius: var(--kh-radius-card);
+  background-color: var(--kh-card);
+  color: var(--kh-on-surface);
+}
+.kh-dialog:not([open]) { display: none; }
+.kh-dialog[open] { display: flex; flex-direction: column; gap: var(--kh-space-l); }
+/*
+ * Slöjan bakom dialog och ark, med temats oskärpa (--kh-blur): innehållet bakom suddas och slöjan blir svagare.
+ * Android räknar radien som Skia: standardavvikelsen är radie × 0,577 + 0,5 (CSS blur() tar standardavvikelsen).
+ */
+:is(.kh-dialog, .kh-sheet)::backdrop {
+  background: color-mix(in srgb, var(--kh-scrim) calc(32% - var(--kh-blur) * (32% - var(--kh-blur-scrim))), transparent);
+  backdrop-filter: blur(calc(var(--kh-blur) * (var(--kh-blur-behind-radius) * 0.577 + 0.5px)));
+}
+.kh-dialog__title { margin: 0; font: var(--kh-type-headline); color: var(--kh-on-surface); }
+.kh-dialog__text { margin: 0; font: var(--kh-type-body); color: var(--kh-on-surface-variant); }
+.kh-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--kh-space-s);
+  margin-block-start: var(--kh-space-s);
+}
+
+/* ---------- Tidsväljaren som rullhjul (TimePickerPopup) ---------- */
+
+/*
+ * <kh-time-picker> i en kh-dialog: två hjul (timme och minut, 24 timmar) i segmentvalets nedsänkta spår,
+ * som Material 3:s TimeScroll. kh.js bygger hjulen; varje tal är 52 högt och hjulet visar 120, så att
+ * grannarna syns avskurna. Talet i mitten står i on-surface, grannarna i outline och mindre (en rullningsdriven
+ * animering): 32/45 av talet och vikt 400 som AppTypography.timeWheel i android-ui 3.12.0. Skalan i stället för
+ * font-size, så att animeringen inte nollställer de tabulära siffrorna.
+ */
+.kh-time-picker {
+  display: grid;
+  grid-template-columns: 100px var(--kh-space-l) 100px;
+  justify-content: center;
+  align-items: center;
+  font: var(--kh-type-time-wheel);
+  font-variant-numeric: tabular-nums;
+  color: var(--kh-on-surface);
+}
+.kh-time-picker__colon { text-align: center; user-select: none; }
+.kh-time-picker__wheel {
+  box-sizing: border-box;
+  block-size: 120px;
+  padding-block: 34px; /* (120 − 52) / 2: ett tal kan stå i mitten */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  border-radius: var(--kh-radius-fab); /* Material 3:s shapes.large, 16 som FAB:en */
+  background-color: var(--kh-row-tint);
+  outline-offset: 2px;
+  cursor: grab;
+}
+/* Medan musen drar hjulet och det glider efter står snäppet av, annars hoppar det till ett tal vid varje rörelse. */
+.kh-time-picker__wheel--dragging { scroll-snap-type: none; cursor: grabbing; }
+.kh-time-picker__wheel:focus-visible { outline: 2px solid var(--kh-primary); }
+.kh-time-picker__item {
+  display: grid;
+  place-items: center;
+  block-size: 52px;
+  scroll-snap-align: center;
+  color: var(--kh-outline);
+  user-select: none;
+  animation: kh-time-wheel linear both;
+  animation-timeline: view();
+}
+@keyframes kh-time-wheel {
+  0%, 30%, 70%, 100% { color: var(--kh-outline); scale: calc(32 / 45); font-weight: 400; }
+  50% { color: var(--kh-on-surface); scale: 1; font-weight: 500; }
+}
+/* Rubriken som i övriga dialoger, med luft ner till hjulen (TimePickerPopup, android-ui 3.12.0). */
+.kh-dialog:has(> .kh-time-picker) .kh-dialog__title { margin-block-end: var(--kh-space-s); }
+
+/* ---------- Ark (AppBottomSheet) ---------- */
+
+/* <dialog class="kh-sheet"> med showModal(); greppet överst ritas av arket. */
+.kh-sheet {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 640px;
+  max-block-size: calc(100dvh - 72px);
+  margin: auto auto 0;
+  padding: 48px var(--kh-space-xl) var(--kh-space-xl);
+  border: 0;
+  border-radius: var(--kh-radius-sheet);
+  background-color: var(--kh-card);
+  color: var(--kh-on-surface);
+  overflow: auto;
+}
+.kh-sheet:not([open]) { display: none; }
+.kh-sheet[open] { display: flex; flex-direction: column; gap: var(--kh-space-m); }
+.kh-sheet::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 22px;
+  inset-inline-start: calc(50% - 16px);
+  inline-size: 32px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--kh-on-surface-variant) 40%, transparent);
+}
+.kh-sheet__title { margin: 0; font: var(--kh-type-section-title); }
+.kh-sheet__subtitle { margin: 0; margin-block-start: calc(-1 * var(--kh-space-m)); font: var(--kh-type-item-subtitle); color: var(--kh-on-surface-variant); }
+/* Knappraden står fast i arkets botten. */
+.kh-sheet__footer {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--kh-space-xl));
+  display: flex;
+  align-items: center;
+  gap: var(--kh-space-s);
+  margin: 0 calc(-1 * var(--kh-space-xl)) calc(-1 * var(--kh-space-xl));
+  padding: var(--kh-space-m) var(--kh-space-xl) var(--kh-space-xl);
+  background-color: var(--kh-card);
+}
+
+/* ---------- Meddelande (AppSnackbarHost) ---------- */
+
+.kh-snackbar-host {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: var(--kh-space-l) calc(var(--kh-space-l) + var(--kh-space-m));
+  pointer-events: none;
+}
+/* Med fast flikrad står meddelandet ovanför den, som Scaffold med LocalBottomClearance i Android. */
+body:has(kh-toolbar.kh-toolbar--fixed) .kh-snackbar-host {
+  padding-block-end: calc(var(--kh-space-l) + var(--kh-toolbar-clearance) + env(safe-area-inset-bottom, 0px));
+}
+.kh-snackbar {
+  display: flex;
+  align-items: center;
+  gap: var(--kh-space-s);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 600px;
+  min-block-size: 48px;
+  padding: var(--kh-space-xs) var(--kh-space-s) var(--kh-space-xs) var(--kh-space-l);
+  border-radius: var(--kh-radius-row);
+  background-color: var(--kh-inverse-surface);
+  color: var(--kh-inverse-on-surface);
+  font: var(--kh-type-body-medium);
+  pointer-events: auto;
+}
+.kh-snackbar__text { flex: 1; padding-block: 10px; }
+.kh-snackbar__action {
+  flex: none;
+  min-block-size: 40px;
+  margin: 0;
+  padding: 0 var(--kh-space-m);
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background: none;
+  color: var(--kh-inverse-primary);
+  font: var(--kh-type-button);
+  cursor: pointer;
+}
+
+/* ---------- Tomt läge (EmptyState) ---------- */
+
+.kh-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kh-space-xl);
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--kh-space-xl);
+  text-align: center;
+}
+.kh-empty__message { display: flex; flex-direction: column; align-items: center; gap: var(--kh-space-xl); }
+.kh-empty__tile {
+  display: grid;
+  place-items: center;
+  inline-size: 120px;
+  block-size: 120px;
+  border-radius: var(--kh-radius-icon-tile);
+  background-color: var(--kh-primary-container);
+  color: var(--kh-on-primary-container);
+}
+.kh-empty__tile > svg { inline-size: 56px; block-size: 56px; fill: currentColor; }
+.kh-empty__texts { display: flex; flex-direction: column; align-items: center; gap: var(--kh-space-s); }
+.kh-empty__title { margin: 0; font: var(--kh-type-headline); color: var(--kh-on-background); }
+.kh-empty__text { margin: 0; font: var(--kh-type-body); color: var(--kh-on-surface-variant); }
+.kh-empty__actions { display: flex; flex-direction: column; gap: var(--kh-space-m); align-self: stretch; align-items: flex-start; }
+.kh-empty__note { margin: 0; align-self: stretch; font: var(--kh-type-item-subtitle); color: var(--kh-on-surface-variant); }
+.kh-empty--error .kh-empty__tile { background-color: var(--kh-error-container); color: var(--kh-on-error-container); }
+/* Samma budskap i mindre format, i ett kort (ett diagrams tomma läge). */
+.kh-empty--compact, .kh-empty--compact .kh-empty__message { gap: var(--kh-space-l); padding: var(--kh-space-l); }
+.kh-empty--compact .kh-empty__message { gap: var(--kh-space-m); padding: 0; }
+.kh-empty--compact .kh-empty__tile { inline-size: 48px; block-size: 48px; border-radius: var(--kh-radius-small-tile); }
+.kh-empty--compact .kh-empty__tile > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); }
+.kh-empty--compact .kh-empty__title { font: var(--kh-type-section-title); }
+/* Helskärm: budskapet i mitten, knapparna längst ned. */
+.kh-empty--fullscreen { min-block-size: 100%; padding: var(--kh-space-xxl) var(--kh-space-xl); }
+.kh-empty--fullscreen .kh-empty__message { flex: 1; justify-content: center; }
+.kh-empty--fullscreen .kh-empty__actions { align-items: stretch; }
+
+/* ---------- Avatar (AccountAvatar) ---------- */
+
+.kh-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 48px;
+  block-size: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background: none;
+  color: var(--kh-on-primary-container);
+  font: var(--kh-type-button);
+}
+.kh-avatar--clickable, button.kh-avatar, a.kh-avatar { cursor: pointer; }
+.kh-avatar__circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-primary-container);
+  overflow: hidden;
+}
+.kh-avatar__circle > * { grid-area: 1 / 1; }
+.kh-avatar__circle > img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.kh-avatar__circle > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); fill: currentColor; }
+/* Inloggad: ansluten en grön plupp nere till höger, utan anslutning en grå ihålig ring på samma plats (formen
+   skiljer lägena, inte bara färgen); båda med en ring i ytan avataren står på. Utloggad: ingen av klasserna. */
+.kh-avatar--online::before,
+.kh-avatar--offline::before {
+  content: '';
+  position: absolute;
+  inset-block-end: 6px;
+  inset-inline-end: 6px;
+  z-index: 1;
+  inline-size: 12px;
+  block-size: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--kh-avatar-ring, var(--kh-background));
+  border-radius: var(--kh-radius-pill);
+  /* Samma gröna i alla appar, inte appens färg (android-ui 5.0.0, OnlineColor); väljer efter appens color-scheme. */
+  background: light-dark(var(--kh-color-online-light), var(--kh-color-online-dark));
+}
+.kh-avatar--offline::before {
+  background: var(--kh-avatar-ring, var(--kh-background));
+  box-shadow: inset 0 0 0 2px var(--kh-outline);
+}
+
+/* ---------- Ikonknapp (AppIconButton) ---------- */
+
+/* Den enda ikonknappen: 48 i tryckyta och form, en ikon på 24 och alltid aria-label. Plain (standard) är bara
+   ikonen i omgivande färg; --tonal en platta i secondary-container. En ton (appens tonklass) färgar plattan
+   och ikonen för den tonade, ikonen för den vanliga. */
+.kh-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 48px;
+  block-size: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background-color: transparent;
+  color: var(--kh-tone-content, currentColor);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.kh-icon-btn > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); fill: currentColor; }
+.kh-icon-btn--tonal {
+  background-color: var(--kh-tone-container, var(--kh-secondary-container));
+  color: var(--kh-tone-content, var(--kh-on-secondary-container));
+}
+.kh-icon-btn:is(:disabled, [aria-disabled='true']) {
+  color: color-mix(in srgb, var(--kh-on-surface) 38%, transparent);
+  cursor: default;
+}
+.kh-icon-btn--tonal:is(:disabled, [aria-disabled='true']) { background-color: color-mix(in srgb, var(--kh-on-surface) 10%, transparent); }
+
+/* ---------- Periodväljare: kh-period (bara webben) ---------- */
+
+/*
+ * Stegar en dag eller en vecka i taget: två kh-icon-btn med pilar (__prev, __next) och mellan dem etiketten
+ * (__label, en knapp med kalenderikon) i radtonens spår, som segmentvalets spår med djup. Ingen förlaga i
+ * android-ui (ägarens beslut 2026-11-25, #22); utseendet ur Tidrapportens godkända mockup. Appen äger datumet,
+ * texten och vad etiketten öppnar. Texten står i en <span> och avkortas på en rad när den inte ryms.
+ */
+.kh-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kh-space-s);
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--kh-space-xs);
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-row-tint);
+}
+.kh-period__label {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kh-space-s);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 48px;
+  margin: 0;
+  padding: 0 var(--kh-space-m);
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-card);
+  color: var(--kh-on-surface);
+  font: var(--kh-type-item-title);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.kh-period__label > svg { flex: none; inline-size: var(--kh-icon-small); block-size: var(--kh-icon-small); fill: currentColor; }
+.kh-period__label > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kh-period__label:is(:disabled, [aria-disabled='true']) { color: color-mix(in srgb, var(--kh-on-surface) 38%, transparent); cursor: default; }
+
+/* ---------- Dra för att ändra ordning: kh-reorder (bara webben) ---------- */
+
+/*
+ * En lista (kh-reorder) av kh-row med ett handtag sist (kh-reorder__handle, en kh-icon-btn med sex prickar).
+ * Ingen förlaga i android-ui (ägarens beslut 2026-11-25, #23). Beteendet ägs av appen eller web-ui-react
+ * (React Aria), inte av kh.js; lägena är attribut som React Aria sätter:
+ * - [data-dragging] på raden som dras: platsen den lämnar, en streckad ram i --kh-outline-variant, innehållet dolt.
+ * - kh-reorder__preview: raden som följer fingret, lyft i kortfärg (med djup djupets skugga).
+ * - kh-reorder__indicator: där raden hamnar, en linje i primärfärgen när den har [data-drop-target].
+ */
+.kh-reorder { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.kh-reorder__handle { color: var(--kh-on-surface-variant); cursor: grab; touch-action: none; }
+.kh-reorder__handle:active { cursor: grabbing; }
+.kh-reorder > [data-dragging] {
+  outline: 2px dashed var(--kh-outline-variant);
+  outline-offset: -2px;
+  background: none;
+}
+.kh-reorder > [data-dragging] > * { visibility: hidden; }
+.kh-reorder__preview {
+  background-color: var(--kh-card);
+  box-shadow: var(--kh-elevation-2);
+}
+.kh-reorder__indicator { block-size: 0; margin: 0; padding: 0; border: 0; list-style: none; }
+.kh-reorder__indicator[data-drop-target] {
+  block-size: 2px;
+  margin-block: -1px;
+  margin-inline: var(--kh-space-m);
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-primary);
+}
+
+/* ---------- Skuggor utan djup (Material 3:s nivåer), i scrimfärgen ---------- */
+
+:root {
+  --kh-elevation-1: 0 1px 2px color-mix(in srgb, var(--kh-scrim) 30%, transparent), 0 1px 3px 1px color-mix(in srgb, var(--kh-scrim) 15%, transparent);
+  --kh-elevation-2: 0 1px 2px color-mix(in srgb, var(--kh-scrim) 30%, transparent), 0 2px 6px 2px color-mix(in srgb, var(--kh-scrim) 15%, transparent);
+  --kh-elevation-3: 0 1px 3px color-mix(in srgb, var(--kh-scrim) 30%, transparent), 0 4px 8px 3px color-mix(in srgb, var(--kh-scrim) 15%, transparent);
+}
+
+/* ---------- Prickarna (BrandDots): <kh-dots>, kh.js ---------- */
+
+/*
+ * Två runda prickar med en prickbredd emellan, i primärfärgen (color på elementet byter). Med bouncing
+ * hoppar de i tur och ordning: period 900 ms, den andra 150 ms efter, höjd 70 % av diametern – stilla när
+ * systemets animeringar är avstängda. --kh-dots-size är diametern.
+ */
+kh-dots {
+  --kh-dots-size: 16px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: calc(var(--kh-dots-size) * 3);
+  block-size: calc(var(--kh-dots-size) * 1.7);
+  color: var(--kh-primary);
+}
+kh-dots > i {
+  inline-size: var(--kh-dots-size);
+  block-size: var(--kh-dots-size);
+  border-radius: var(--kh-radius-pill);
+  background: currentColor;
+}
+kh-dots[bouncing] { align-items: flex-end; }
+kh-dots[bouncing] > i { animation: kh-dot-jump 900ms linear infinite; }
+kh-dots[bouncing] > i:nth-child(2) { animation-delay: 150ms; }
+/* Uppe och nere på periodens första halva (en sinusbåge), stilla på den andra. */
+@keyframes kh-dot-jump {
+  0% { translate: 0 0; }
+  4.1667% { translate: 0 -18.12%; }
+  8.3333% { translate: 0 -35%; }
+  12.5% { translate: 0 -49.5%; }
+  16.6667% { translate: 0 -60.62%; }
+  20.8333% { translate: 0 -67.61%; }
+  25% { translate: 0 -70%; }
+  29.1667% { translate: 0 -67.61%; }
+  33.3333% { translate: 0 -60.62%; }
+  37.5% { translate: 0 -49.5%; }
+  41.6667% { translate: 0 -35%; }
+  45.8333% { translate: 0 -18.12%; }
+  50%, 100% { translate: 0 0; }
+}
+/* Laddning (AppLoading): prickarna mitt på ytan. */
+.kh-loading { display: grid; place-items: center; min-block-size: 100%; }
+/* En knapp som arbetar (AppButton(loading)): prickarna i knappens textfärg. */
+.kh-btn > kh-dots { --kh-dots-size: 10px; color: inherit; }
+
+/* ---------- Sidhuvudet (AppHeader): <kh-header>, kh.js ---------- */
+
+/*
+ * 144 högt i vila med appens ikon och namn överst, kontot till höger och rubriken stort under; när
+ * innehållet rullas krymper det med fingret till 64 och rubriken glider upp bredvid ikonen. kh.js sätter
+ * måtten (--kh-header-*) vid varje rullning; utan kh.js räknas de ur en rullningsdriven animering (längre ned).
+ * Ihopfällt med innehåll under (data-raised) får det kortens färg och skuggan (med djup) eller en hårfin linje (utan).
+ */
+@property --kh-header-lift {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+kh-header {
+  --kh-header-surface: color-mix(in srgb, var(--kh-card) calc(var(--kh-header-lift) * 100%), var(--kh-background));
+  --kh-avatar-ring: var(--kh-header-surface);
+  --kh-page-inset: max(var(--kh-space-l), (100% - var(--kh-page-max, 100%)) / 2);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: block;
+  box-sizing: border-box;
+  block-size: var(--kh-header-height, var(--kh-header-expanded));
+  margin-block-end: calc(var(--kh-header-expanded) - var(--kh-header-height, var(--kh-header-expanded)));
+  /* Bara i sidled: oskärpan under huvudet (::after) ligger nedanför det. Barnen når aldrig under nederkanten. */
+  overflow-x: clip;
+  background-color: var(--kh-header-surface);
+  color: var(--kh-on-surface);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--kh-outline-variant) calc(var(--kh-header-lift) * 100%), transparent);
+  transition: --kh-header-lift 200ms ease;
+}
+kh-header[data-raised] { --kh-header-lift: 1; }
+/*
+ * Progressiv oskärpa under sidhuvudet (underHeaderBlur): innehållet som rullat in under huvudet är suddigast vid
+ * nederkanten och skarpt --kh-blur-header-fade längre ned. Den tonar in med ihopfällningen (--kh-header-f), som
+ * overlappedFraction i Android; Android växer radien i stället, men det ser likadant ut och kostar mindre. I vila
+ * syns inget.
+ */
+:is(kh-header, .kh-topbar)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: var(--kh-blur-header-fade);
+  pointer-events: none;
+  backdrop-filter: blur(calc(var(--kh-blur-header-radius) * 0.577 + 0.5px));
+  /* Masken läser bara alfa: helt suddigt överst, skarpt nederst. */
+  mask-image: linear-gradient(to bottom, currentColor, transparent);
+  opacity: calc(var(--kh-blur) * var(--kh-header-f, 0));
+}
+kh-header > * { position: absolute; margin: 0; }
+.kh-header__icon {
+  inset-inline-start: var(--kh-page-inset);
+  inset-block-start: calc((var(--kh-header-collapsed) - var(--kh-header-icon-size, var(--kh-header-app-icon))) / 2);
+  inline-size: var(--kh-header-icon-size, var(--kh-header-app-icon));
+  block-size: var(--kh-header-icon-size, var(--kh-header-app-icon));
+  fill: currentColor;
+  object-fit: contain;
+}
+:is(.kh-header__name, .kh-header__trailing) {
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  block-size: var(--kh-header-collapsed);
+}
+.kh-header__name {
+  inset-inline-start: var(--kh-header-name-x, calc(var(--kh-page-inset) + var(--kh-header-app-icon) + var(--kh-space-m)));
+  max-inline-size: var(--kh-header-name-max, none);
+  font: var(--kh-type-item-title);
+  opacity: clamp(0, 1 - var(--kh-header-f, 0) / 0.4, 1);
+}
+/*
+ * Versionen efter appnamnet (AppIdentity.version): litet och dämpat, på namnets baslinje, och tonar bort med
+ * namnet. kh.js lägger den efter namnets text (--kh-header-version-x) och döljer den helt, utan data-fits, när
+ * den inte ryms bredvid ett helt namn. Utan kh.js eller utan element syns inget.
+ */
+.kh-header__version {
+  inset-block-start: 0;
+  inset-inline-start: var(--kh-header-version-x, var(--kh-header-name-x, 0px));
+  display: flex;
+  align-items: center;
+  block-size: var(--kh-header-collapsed);
+  font: var(--kh-type-caption);
+  letter-spacing: var(--kh-tracking-caption);
+  color: var(--kh-on-surface-variant);
+  opacity: clamp(0, 1 - var(--kh-header-f, 0) / 0.4, 1);
+  transform: translateY(var(--kh-header-version-dy, 0px));
+  white-space: nowrap;
+  visibility: hidden;
+}
+.kh-header__version[data-fits] { visibility: visible; }
+.kh-header__trailing { inset-inline-end: calc(var(--kh-page-inset) - var(--kh-space-l) + var(--kh-space-xs)); }
+.kh-header__title {
+  inset-inline-start: var(--kh-header-title-x, var(--kh-page-inset));
+  inset-block-start: var(--kh-header-title-y, var(--kh-header-collapsed));
+  display: flex;
+  align-items: center;
+  gap: var(--kh-space-s);
+  max-inline-size: var(--kh-header-title-max, calc(100% - 2 * var(--kh-page-inset)));
+  font: var(--kh-type-screen-title);
+  letter-spacing: var(--kh-tracking-screen-title);
+}
+kh-header:defined .kh-header__title {
+  font-size: var(--kh-header-title-size);
+  line-height: var(--kh-header-title-line);
+  font-weight: var(--kh-header-title-weight);
+  letter-spacing: var(--kh-header-title-tracking);
+}
+.kh-header__title > kh-dots { --kh-dots-size: 6px; block-size: 11px; }
+:is(.kh-header__name, .kh-header__title > :not(kh-dots), .kh-header__subtitle) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kh-header__subtitle {
+  inset-inline-start: var(--kh-page-inset);
+  inset-block-start: var(--kh-header-subtitle-y, auto);
+  max-inline-size: var(--kh-header-subtitle-max, calc(100% - 2 * var(--kh-page-inset)));
+  font: var(--kh-type-item-subtitle);
+  color: var(--kh-on-surface-variant);
+  opacity: clamp(0, 1 - var(--kh-header-f, 0) / 0.33, 1);
+}
+:is(.kh-header__name, .kh-header__version, .kh-header__title > :not(kh-dots), .kh-header__subtitle, .kh-header__probe) { text-box: trim-both text; }
+.kh-header__probe { position: absolute; visibility: hidden; white-space: nowrap; }
+
+/*
+ * Utan kh.js (kh-header:not(:defined)): samma ihopfällning med ren CSS. En rullningsdriven animering för
+ * --kh-header-f från 0 till 1 över de första (expanded − collapsed) px rullning i närmaste rullande förälder,
+ * och måtten som kh.js räknar ut står som calc() ur den och talen. Det kh.js mäter ersätts så här:
+ * rubrikens stil interpoleras mellan screen-title och section-title i en egen animering på samma rullning,
+ * rubrikens höjd läses av translate (−50 % av den egna höjden), undertiteln och versionen förankras vid
+ * rubriken och namnet (anchor), versionen lämnas bort när den inte ryms (position-visibility) och
+ * kontots bredd är --kh-header-trailing-size (standard kh-avatar, 48px). Med kh.js gäller inget av det här:
+ * elementet är då :defined, och animeringarna skulle annars gå före kh.js mått i style.
+ */
+@property --kh-header-f {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+kh-header:not(:defined) {
+  --kh-header-travel: calc(var(--kh-header-expanded) - var(--kh-header-collapsed));
+  --kh-header-has-icon: 0;
+  --kh-header-end-clearance: var(--kh-page-inset);
+  --kh-header-sideways: min(1, var(--kh-header-f) * 2); /* kh.js SIDEWAYS_BY = 0,5 */
+  --kh-header-height: calc(var(--kh-header-expanded) - var(--kh-header-travel) * var(--kh-header-f));
+  --kh-header-icon-size: calc(var(--kh-header-app-icon) + (var(--kh-header-collapsed-app-icon) - var(--kh-header-app-icon)) * var(--kh-header-f));
+  --kh-header-name-x: calc(var(--kh-page-inset) + var(--kh-header-has-icon) * (var(--kh-header-icon-size) + var(--kh-space-m)));
+  --kh-header-name-max: max(0px, 100% - var(--kh-header-name-x) - var(--kh-header-end-clearance));
+  --kh-header-title-x: calc(var(--kh-page-inset) + var(--kh-header-sideways) * var(--kh-header-has-icon) * (var(--kh-header-collapsed-app-icon) + var(--kh-space-m)));
+  --kh-header-title-max: max(0px, 100% - 2 * var(--kh-page-inset) + var(--kh-header-sideways) * (var(--kh-page-inset) - var(--kh-header-has-icon) * (var(--kh-header-collapsed-app-icon) + var(--kh-space-m)) - var(--kh-header-end-clearance)));
+  anchor-scope: --kh-header-name, --kh-header-title;
+  /* Upphöjt som data-raised: när rullningen passerat ihopfällningen med mer än en halv px (utan övergång). */
+  animation: kh-header-collapse linear both, kh-header-raise linear forwards;
+  animation-timeline: scroll(nearest block), scroll(nearest block);
+  animation-range: 0 var(--kh-header-travel), calc(var(--kh-header-travel) + 0.5px) calc(var(--kh-header-travel) + 1px);
+}
+kh-header:not(:defined):has(> .kh-header__icon) { --kh-header-has-icon: 1; }
+kh-header:not(:defined):has(> .kh-header__trailing) {
+  --kh-header-end-clearance: calc(var(--kh-header-trailing-size, 48px) + var(--kh-page-inset) - var(--kh-space-l) + var(--kh-space-xs) + var(--kh-space-s));
+}
+@keyframes kh-header-collapse {
+  from { --kh-header-f: 0; }
+  to { --kh-header-f: 1; }
+}
+@keyframes kh-header-raise {
+  from, to { --kh-header-lift: 1; }
+}
+kh-header:not(:defined) > .kh-header__name { anchor-name: --kh-header-name; }
+/* Versionen efter namnets text; en osynlig strut i namnets stil och 64 hög ger raden namnets baslinje. */
+kh-header:not(:defined) > .kh-header__version {
+  position-anchor: --kh-header-name;
+  inset-inline: calc(anchor(end) + var(--kh-space-xs)) var(--kh-header-end-clearance);
+  display: block;
+  inline-size: max-content;
+  block-size: auto;
+  line-height: 0;
+  text-box: normal;
+  transform: none;
+  visibility: visible;
+  position-visibility: no-overflow;
+}
+kh-header:not(:defined) > .kh-header__version::before {
+  content: '\200b';
+  font: var(--kh-type-item-title);
+  line-height: var(--kh-header-collapsed);
+}
+kh-header:not(:defined) > .kh-header__title {
+  anchor-name: --kh-header-title;
+  inset-block-start: calc(var(--kh-header-collapsed) * (1 - var(--kh-header-f) / 2));
+  translate: 0 calc(-50% * var(--kh-header-f));
+  animation: kh-header-title linear both;
+  animation-timeline: scroll(nearest block);
+  animation-range: 0 var(--kh-header-travel);
+}
+@keyframes kh-header-title {
+  from { font: var(--kh-type-screen-title); letter-spacing: var(--kh-tracking-screen-title); }
+  to { font: var(--kh-type-section-title); letter-spacing: 0; }
+}
+kh-header:not(:defined) > .kh-header__subtitle {
+  inset-block-start: anchor(--kh-header-title end);
+}
+
+/* ---------- Toppraden (AppTopBar, liten): <header class="kh-topbar"> ---------- */
+
+/*
+ * Underskärmens rad, som TopAppBar i EntityDetailScreen: 64 hög och fast överst medan sidan rullar,
+ * tillbakapilen (en kh-icon-btn, tonad som standard i Android) längst till vänster, rubriken – gärna med
+ * <kh-dots> före – och __actions till höger (appens status först, sedan åtgärderna). Utan pil börjar rubriken
+ * 16 från kanten. Toppskärmar använder <kh-header>.
+ */
+.kh-topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--kh-header-collapsed);
+  --kh-page-inset: max(var(--kh-space-l), (100% - var(--kh-page-max, 100%)) / 2);
+  padding-inline: calc(var(--kh-page-inset) - var(--kh-space-l) + var(--kh-space-xs));
+  background-color: var(--kh-background);
+  color: var(--kh-on-surface);
+}
+.kh-topbar__title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--kh-space-s);
+  min-inline-size: 0;
+  margin: 0 0 0 var(--kh-space-xs);
+  font: var(--kh-type-section-title);
+}
+.kh-topbar__title:first-child { margin-inline-start: var(--kh-space-m); }
+.kh-topbar__title > :not(kh-dots) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kh-topbar__title > kh-dots { --kh-dots-size: 6px; block-size: 11px; }
+.kh-topbar__actions { display: flex; flex: none; align-items: center; }
+/* Toppraden fäller inte ihop: oskärpan under den tonar in under rullningens första --kh-blur-header-fade (utan rullning: ingen). */
+.kh-topbar::after {
+  opacity: 0;
+  animation: kh-under-header linear both;
+  animation-timeline: scroll(nearest block);
+  animation-range: 0 var(--kh-blur-header-fade);
+}
+@keyframes kh-under-header {
+  to { opacity: var(--kh-blur); }
+}
+
+/* ---------- Sidans bredd och kortrutnätet (webben; android-ui har inga fönsterklasser) ---------- */
+
+/*
+ * På bred skärm (Chrome på dator) står innehållet i en spalt i stället för över hela fönstret. Appen sätter
+ * --kh-page-max (innehållets bredd mellan marginalerna, t.ex. 1200px) på en förälder; utan den är allt som
+ * på telefonen. kh-header och kh-topbar ställer sitt innehåll i samma spalt men behåller bakgrunden kant i
+ * kant, och .kh-page ger innehållet samma marginal: --kh-space-l, eller mer när fönstret är bredare än spalten.
+ */
+.kh-page {
+  --kh-page-inset: max(var(--kh-space-l), (100% - var(--kh-page-max, 100%)) / 2);
+  box-sizing: border-box;
+  padding-inline: var(--kh-page-inset);
+}
+
+/*
+ * Ramen (bara webben): på bred skärm (från 840, Material 3:s "expanded") ligger appen i ett kort med skugga mot
+ * en mörkare bakgrund i stället för att fylla fönstret. Appen sätter .kh-frame på sitt yttersta element, direkt
+ * under <body>; under 840 gör klassen ingenting. Ramen är rullningsbehållaren, så kh-header krymper med ramens
+ * rullning, och den håller position: fixed (flikraden, meddelandena, appens egna fasta delar) inom kortet.
+ * Dialoger, ark och menyer ligger i top layer och täcker hela fönstret som förut.
+ * --kh-frame-max (600px), --kh-frame-margin, --kh-frame-radius, --kh-frame-backdrop och --kh-frame-shadow
+ * ändrar bredd, luft, hörn, bakgrunden runt kortet och skuggan.
+ */
+@media (min-width: 840px) {
+  body:has(> .kh-frame) {
+    /* Ramens marginal stannar i body, så att en app med min-height: 100dvh på body inte får en sida som rullar. */
+    display: flow-root;
+    margin: 0;
+    background: var(--kh-frame-backdrop, light-dark(
+      color-mix(in srgb, var(--kh-background), var(--kh-scrim) 7%),
+      color-mix(in srgb, var(--kh-background), var(--kh-scrim) 45%)));
+  }
+  .kh-frame {
+    --kh-frame-gap: var(--kh-frame-margin, var(--kh-space-xxl));
+    box-sizing: border-box;
+    inline-size: min(100% - 2 * var(--kh-frame-gap), var(--kh-frame-max, 600px));
+    block-size: calc(100dvh - 2 * var(--kh-frame-gap));
+    margin: var(--kh-frame-gap) auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: var(--kh-frame-radius, var(--kh-radius-menu));
+    background: var(--kh-background);
+    box-shadow: var(--kh-frame-shadow,
+      0 0 0 1px light-dark(transparent, color-mix(in srgb, var(--kh-on-background) 8%, transparent)),
+      0 2px 6px color-mix(in srgb, var(--kh-scrim) 12%, transparent),
+      0 16px 48px color-mix(in srgb, var(--kh-scrim) 22%, transparent));
+    /* Gör ramen till behållare för position: fixed, så att det fasta stannar i kortet. */
+    contain: layout paint;
+  }
+}
+
+/*
+ * Kort i rutnät, som Material 3:s fönsterklasser: en spalt i kompakt (under 600), annars så många spalter om
+ * minst --kh-grid-min (300) som ryms. Korten står överst i sin rad och behåller sin egen höjd.
+ */
+.kh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--kh-grid-min, 300px)), 1fr));
+  align-items: start;
+  gap: var(--kh-space-l);
+}
+@media (max-width: 599.98px) {
+  .kh-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Meny (AppMenuPopup): <div class="kh-menu" popover> ---------- */
+
+.kh-menu {
+  inset: auto;
+  box-sizing: border-box;
+  min-inline-size: 112px;
+  max-inline-size: 280px;
+  margin: 0;
+  padding: var(--kh-space-s) 0;
+  border: 0;
+  border-radius: var(--kh-radius-menu);
+  background: var(--kh-card);
+  color: var(--kh-on-surface);
+  box-shadow: var(--kh-elevation-2);
+  /* kh.js förankrar menyn vid knappen som öppnar den: under knappen, linjerad med dess högerkant. */
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block, flip-inline;
+}
+.kh-menu:popover-open { display: flex; flex-direction: column; }
+/* Huvudknappens meny: ovanför knappen, linjerad med dess ytterkant. */
+.kh-menu--above { position-area: top span-left; }
+.kh-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--kh-space-m);
+  box-sizing: border-box;
+  min-block-size: 48px;
+  margin: 0;
+  padding: 0 var(--kh-space-m);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: var(--kh-type-body);
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kh-menu__item > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); flex: none; fill: currentColor; }
+.kh-menu__item--destructive { color: var(--kh-error); }
+
+/* ---------- Flikraden (AppFloatingToolbar): <kh-toolbar>, kh.js ---------- */
+
+/*
+ * En flytande rad där vald flik visar ikon och namn och övriga bara ikon, och huvudknappen bredvid.
+ * Bakgrunden är --kh-toolbar / --kh-on-toolbar (ToolbarStyle.Toolbar); --surface, --tonal och --filled
+ * byter. Huvudknappen är --kh-secondary (ActionColor.Secondary); --tertiary byter. --fixed lägger raden
+ * längst ned på skärmen; innehållet behöver då --kh-toolbar-clearance plats under sig.
+ */
+:root { --kh-toolbar-clearance: 96px; }
+kh-toolbar {
+  --kh-toolbar-bg: var(--kh-toolbar);
+  --kh-toolbar-fg: var(--kh-on-toolbar);
+  --kh-toolbar-selected-bg: var(--kh-primary);
+  --kh-toolbar-selected-fg: var(--kh-on-primary);
+  --kh-toolbar-action-bg: var(--kh-secondary);
+  --kh-toolbar-action-fg: var(--kh-on-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kh-space-s);
+}
+kh-toolbar.kh-toolbar--fixed {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(var(--kh-space-l) + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  pointer-events: none;
+}
+kh-toolbar.kh-toolbar--fixed > * { pointer-events: auto; }
+.kh-toolbar--surface { --kh-toolbar-bg: var(--kh-card); --kh-toolbar-fg: var(--kh-on-surface-variant); }
+.kh-toolbar--tonal { --kh-toolbar-bg: var(--kh-primary-container); --kh-toolbar-fg: var(--kh-on-primary-container); }
+.kh-toolbar--filled {
+  --kh-toolbar-bg: var(--kh-primary);
+  --kh-toolbar-fg: var(--kh-on-primary);
+  --kh-toolbar-selected-bg: var(--kh-on-primary);
+  --kh-toolbar-selected-fg: var(--kh-primary);
+}
+.kh-toolbar--tertiary { --kh-toolbar-action-bg: var(--kh-tertiary); --kh-toolbar-action-fg: var(--kh-on-tertiary); }
+.kh-toolbar__tabs {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: 64px;
+  padding: 0 var(--kh-space-s);
+  border-radius: var(--kh-radius-pill);
+  background: var(--kh-toolbar-bg);
+  color: var(--kh-toolbar-fg);
+  box-shadow: var(--kh-elevation-1);
+}
+.kh-toolbar__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 48px;
+  min-block-size: 48px;
+  margin: 0;
+  padding: 0 var(--kh-space-m);
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  background-color: transparent;
+  color: inherit;
+  font: var(--kh-type-button);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+.kh-toolbar__tab > svg { inline-size: var(--kh-icon-row); block-size: var(--kh-icon-row); flex: none; fill: currentColor; }
+/* Namnet syns bara på vald flik och fäller ut fliken (animateContentSize). */
+.kh-toolbar__label {
+  max-inline-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-inline-size 300ms cubic-bezier(0.2, 0, 0, 1), margin 300ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms ease;
+}
+.kh-toolbar__tab:is([aria-selected='true'], [aria-current='page']) {
+  background-color: var(--kh-toolbar-selected-bg);
+  color: var(--kh-toolbar-selected-fg);
+}
+.kh-toolbar__tab:is([aria-selected='true'], [aria-current='page']) > .kh-toolbar__label {
+  max-inline-size: 12em;
+  margin-inline-start: var(--kh-space-xs);
+  opacity: 1;
+}
+/* Märket med antal syns bara på en ovald flik. */
+.kh-toolbar__badge {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: 18px;
+  block-size: 18px;
+  margin-inline-start: var(--kh-space-xs);
+  padding: 0 5px;
+  border-radius: var(--kh-radius-pill);
+  background: var(--kh-secondary);
+  color: var(--kh-on-secondary);
+  font: var(--kh-type-caption);
+}
+.kh-toolbar__tab:is([aria-selected='true'], [aria-current='page']) > .kh-toolbar__badge { display: none; }
+.kh-toolbar__action {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 56px;
+  block-size: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kh-radius-fab);
+  background-color: var(--kh-toolbar-action-bg);
+  color: var(--kh-toolbar-action-fg);
+  box-shadow: var(--kh-elevation-3);
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.kh-toolbar__action > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); fill: currentColor; }
+
+/* ---------- Dra ned för att uppdatera (AppPullToRefresh): <kh-refresh>, kh.js ---------- */
+
+/* Webbläsarens egen dra-ned-uppdatering stängs av där biblioteket tar gesten. */
+html:has(kh-refresh) { overscroll-behavior-y: contain; }
+kh-refresh { position: relative; display: block; }
+/* En rund behållare som följer dragningen ned från kanten (tröskeln 80) och stannar under uppdateringen. */
+.kh-refresh__indicator {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 24px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: var(--kh-radius-pill);
+  background: var(--kh-surface-container-high, var(--kh-card));
+  box-shadow: var(--kh-elevation-1);
+  pointer-events: none;
+  visibility: hidden;
+  translate: 0 calc(var(--kh-refresh-fraction, 0) * 80px - 48px);
+  transition: translate 300ms cubic-bezier(0.2, 0, 0, 1), visibility 0s 300ms;
+}
+kh-refresh[data-state] > .kh-refresh__indicator { visibility: visible; transition: translate 300ms cubic-bezier(0.2, 0, 0, 1), visibility 0s; }
+kh-refresh[data-state='pulling'] > .kh-refresh__indicator { transition: none; }
+.kh-refresh__indicator > kh-dots { --kh-dots-size: 8px; }
+
+/* ---------- Djup (AppDepth): bara inom .kh-depth ---------- */
+
+/*
+ * Skuggornas oskärpa är Compose-radien × 1,15 + 1 (Androids omräkning från radie till sigma, gånger två för CSS).
+ * Appen sätter --kh-depth-highlight, -sheen, -shadow, -card-edge, -card-shadow och valfritt -card-sheen
+ * (alfa ingår), som i AppDepth. Utan .kh-depth är allt platt.
+ */
+.kh-depth {
+  --kh-lift-near: 0 1px 3px var(--kh-depth-shadow);
+  --kh-lift-far: 0 6px 17px -4px var(--kh-depth-shadow);
+  --kh-lift-selected: 0 1px 3px color-mix(in srgb, var(--kh-depth-shadow) 60%, transparent);
+  --kh-lift-highlight: inset 0 1px 0 var(--kh-depth-highlight);
+  --kh-lift-sheen: linear-gradient(var(--kh-depth-sheen), transparent 35%);
+  /* Segmentvalets glid: Expressives defaultSpatialSpec (dämpning 0,8, styvhet 380) som linear()-kurva, 0,5 s. */
+  --kh-segment-glide: 500ms linear(0, 0.091, 0.28, 0.483, 0.66, 0.796, 0.891, 0.953, 0.988, 1.007, 1.014, 1.015, 1.013, 1.01, 1.007, 1.005, 1.003, 1.001, 1.001, 1, 1);
+}
+
+/* Knappar: de fyllda och tonade lyfts; konturerade och textknappar (också Radera i felfärgen) bara krymper, som AppButton. */
+.kh-depth :is(.kh-btn:not(.kh-btn--outlined, .kh-btn--text, .kh-btn--destructive-text)):not(:disabled, [aria-busy='true']) {
+  background-image: var(--kh-lift-sheen);
+  box-shadow: var(--kh-lift-highlight), var(--kh-lift-near), var(--kh-lift-far);
+}
+/* Den tonade (standard). Samma specificitet som förr (:where), så att utseendet är oförändrat. */
+.kh-depth .kh-btn:where(:not(.kh-btn--primary, .kh-btn--destructive, .kh-btn--destructive-text, .kh-btn--outlined, .kh-btn--text)):not(:disabled, [aria-busy='true']) {
+  box-shadow:
+    var(--kh-lift-highlight),
+    0 1px 3px color-mix(in srgb, var(--kh-depth-shadow) 50%, transparent),
+    0 6px 17px -4px color-mix(in srgb, var(--kh-depth-shadow) 50%, transparent);
+}
+.kh-depth :is(.kh-btn, .kh-chip, .kh-segmented > *, .kh-period__label):not(:disabled, [aria-busy='true']):active {
+  transform: scale(var(--kh-depth-pressed-scale));
+}
+.kh-depth .kh-btn:not(.kh-btn--outlined, .kh-btn--text, .kh-btn--destructive-text):not(:disabled):active {
+  background-image: none;
+  box-shadow: none;
+}
+.kh-depth .kh-btn--outlined:not(:disabled):active { box-shadow: inset 0 0 0 1px var(--kh-outline-variant); }
+
+/* Periodväljaren: spåret sänkt som segmentvalets, etiketten en upphöjd pill. */
+.kh-depth .kh-period { box-shadow: inset 0 1px 3px color-mix(in srgb, var(--kh-depth-shadow) 50%, transparent); }
+.kh-depth .kh-period__label:not(:disabled, [aria-disabled='true']) {
+  background-image: var(--kh-lift-sheen);
+  box-shadow: var(--kh-lift-highlight), var(--kh-lift-near), var(--kh-lift-far);
+}
+.kh-depth .kh-period__label:not(:disabled, [aria-disabled='true']):active { box-shadow: none; }
+
+/* Raden som dras följer fingret med djupets skugga. */
+.kh-depth .kh-reorder__preview {
+  background-image: var(--kh-lift-sheen);
+  box-shadow: inset 0 0 0 1px var(--kh-depth-card-edge), var(--kh-lift-highlight), var(--kh-lift-near), var(--kh-lift-far);
+}
+
+/* Valt chip: skimmer, ljuskant och en liten skugga. */
+.kh-depth .kh-chip:is([aria-pressed='true'], [aria-checked='true'], .kh-chip--selected):not(:disabled, .kh-chip--pending) {
+  background-image: var(--kh-lift-sheen);
+  box-shadow: var(--kh-lift-highlight), var(--kh-lift-selected);
+}
+
+/*
+ * Segmentvalet med djup (android-ui #97): segmenten ligger i stegarens sänkta spår (radtonen och en svag inre
+ * skugga upptill) och det valda lyfts upp som en egen pill med knapparnas skugga. Spåret är 40 px som utan djup.
+ * Pillen är spårets ::before och glider till nytt val (android-ui #100): antal segment (2–4) och valt index läses
+ * ur barnen med :has(), så det fungerar också när appen sätter aria-pressed/-checked själv, utan kh.js.
+ */
+.kh-depth .kh-segmented {
+  --kh-segment-count: 1;
+  --kh-segment-index: 0;
+  --kh-segment-direction: 1;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-block-size: 40px;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-row-tint);
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--kh-depth-shadow) 50%, transparent);
+}
+.kh-depth .kh-segmented:dir(rtl) { --kh-segment-direction: -1; }
+.kh-depth .kh-segmented:has(> :nth-child(2)) { --kh-segment-count: 2; }
+.kh-depth .kh-segmented:has(> :nth-child(3)) { --kh-segment-count: 3; }
+.kh-depth .kh-segmented:has(> :nth-child(4)) { --kh-segment-count: 4; }
+.kh-depth .kh-segmented:has(> :nth-child(2):is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'])) { --kh-segment-index: 1; }
+.kh-depth .kh-segmented:has(> :nth-child(3):is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'])) { --kh-segment-index: 2; }
+.kh-depth .kh-segmented:has(> :nth-child(4):is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'])) { --kh-segment-index: 3; }
+.kh-depth .kh-segmented:has(> :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']))::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  inline-size: calc((100% - 6px - (var(--kh-segment-count) - 1) * 3px) / var(--kh-segment-count));
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-primary-container);
+  background-image: var(--kh-lift-sheen);
+  box-shadow: var(--kh-lift-highlight), var(--kh-lift-near), var(--kh-lift-far);
+  transform: translateX(calc(var(--kh-segment-index) * (100% + 3px) * var(--kh-segment-direction)));
+  pointer-events: none;
+  transition: transform var(--kh-segment-glide), scale 150ms ease, box-shadow 150ms ease;
+}
+/* Pillen trycks med det valda segmentet. */
+.kh-depth .kh-segmented:has(> :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']):not(:disabled):active)::before {
+  scale: var(--kh-depth-pressed-scale);
+  background-image: none;
+  box-shadow: none;
+}
+.kh-depth .kh-segmented > *,
+.kh-depth .kh-segmented > :is(:first-child, :last-child) {
+  z-index: 1;
+  min-block-size: 34px;
+  gap: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--kh-radius-pill);
+  color: var(--kh-on-surface-variant);
+  transition: transform 150ms ease, color 300ms ease;
+}
+.kh-depth .kh-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
+  background-color: transparent;
+  color: var(--kh-on-primary-container);
+}
+/* Bocken växer fram i det nya valet i stället för att texten hoppar åt sidan. */
+.kh-depth .kh-segmented > *::before {
+  content: '';
+  inline-size: 0;
+  block-size: var(--kh-icon-small);
+  flex: none;
+  margin-inline-end: 0;
+  opacity: 0;
+  background: currentColor;
+  -webkit-mask: var(--kh-mask-check) center / contain no-repeat;
+  mask: var(--kh-mask-check) center / contain no-repeat;
+  transition: inline-size 200ms ease, margin 200ms ease, opacity 200ms ease;
+}
+.kh-depth .kh-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'])::before {
+  inline-size: var(--kh-icon-small);
+  margin-inline-end: var(--kh-space-s);
+  opacity: 1;
+}
+.kh-depth :is(.kh-chip, .kh-segmented > *):active { background-image: none; }
+
+/* Ikonknappen krymper mer än en bred knapp för att trycket ska synas (0,97 → 0,92); den tonade lyfts som ett valt chip. */
+.kh-depth .kh-icon-btn:not(:disabled, [aria-disabled='true']):active {
+  transform: scale(calc(1 - (1 - var(--kh-depth-pressed-scale)) * 8 / 3));
+}
+.kh-depth .kh-icon-btn--tonal:not(:disabled, [aria-disabled='true']) {
+  background-image: var(--kh-lift-sheen);
+  box-shadow: var(--kh-lift-highlight), var(--kh-lift-selected);
+}
+.kh-depth .kh-icon-btn--tonal:not(:disabled, [aria-disabled='true']):active { background-image: none; box-shadow: none; }
+
+/* Kort: mjuk skugga och hårfin kant – inte ett tonat kort. En app med egen kontur (--kh-card-border)
+   sätter --kh-depth-card-edge: transparent, som AppCardStyle.border går före kanten. */
+.kh-depth .kh-card:not(.kh-card--tone) {
+  box-shadow:
+    inset 0 0 0 1px var(--kh-depth-card-edge),
+    0 1px 3px color-mix(in srgb, var(--kh-depth-card-shadow) 35%, transparent),
+    0 6px 22px -6px var(--kh-depth-card-shadow);
+  background-image: linear-gradient(var(--kh-depth-card-sheen, transparent), transparent 64px);
+}
+/* Ett klickbart kort krymper hälften så mycket som en knapp. */
+.kh-depth :is(a.kh-card, button.kh-card, .kh-card--clickable):active {
+  transform: scale(calc(1 - (1 - var(--kh-depth-pressed-scale)) / 2));
+}
+.kh-depth :is(button.kh-pill, .kh-pill--clickable):active { transform: scale(var(--kh-depth-pressed-scale)); }
+
+/* Fältet i fokus: en mjuk ring i primärfärgen utanför kanten (inte i felläget). */
+.kh-depth .kh-field:focus-within:not(:has(.kh-field__input[aria-invalid='true'], .kh-field__input[readonly])) {
+  box-shadow: inset 0 0 0 2px var(--kh-primary), 0 0 0 4px color-mix(in srgb, var(--kh-primary) 16%, transparent);
+}
+
+/* Det som flyter (meddelandet): skugga och hårfin kant. Dialogen och arket: bara kanten. */
+.kh-depth .kh-snackbar {
+  box-shadow:
+    inset 0 0 0 1px var(--kh-depth-card-edge),
+    0 2px 6px color-mix(in srgb, var(--kh-depth-card-shadow) 35%, transparent),
+    0 10px 29px -8px var(--kh-depth-card-shadow);
+}
+/* Kakan med djup: skugga och ljuskant som tonar in med fyllningen; krysset sjunker in nedtryckt. */
+.kh-depth .kh-check { transition: border-color 350ms var(--kh-spring-fast), transform 150ms ease, filter 350ms ease; }
+.kh-depth .kh-check:checked { filter: drop-shadow(0 1px 2px var(--kh-depth-shadow)); }
+.kh-depth .kh-check:checked::before { background-image: var(--kh-lift-sheen); }
+.kh-depth :is(.kh-check:not(:disabled):active, .kh-check-row:not(:has(.kh-check:disabled)):active .kh-check) { transform: scale(var(--kh-depth-pressed-scale)); }
+/* Växeln med djup: sänkt spår; påslagen skimrar spåret och knoppen lyfts med knapparnas skugga. */
+.kh-depth .kh-switch { box-shadow: inset 0 1px 3px color-mix(in srgb, var(--kh-depth-shadow) 50%, transparent); }
+.kh-depth .kh-switch:checked:not(:disabled) { background-image: var(--kh-lift-sheen); }
+.kh-depth .kh-switch:checked:not(:disabled)::before { box-shadow: var(--kh-lift-near), var(--kh-lift-highlight); }
+.kh-depth .kh-switch:checked:not(:disabled):active::before, .kh-depth .kh-switch-row:active .kh-switch:checked:not(:disabled)::before { box-shadow: none; }
+/* Stegaren med djup: sänkt spår och upphöjda knoppar som krymper nedtryckta, som ikonknapparna. */
+.kh-depth kh-stepper { box-shadow: inset 0 1px 3px color-mix(in srgb, var(--kh-depth-shadow) 50%, transparent); }
+.kh-depth .kh-stepper__button:not(:disabled) { box-shadow: var(--kh-lift-selected), var(--kh-lift-highlight); background-image: var(--kh-lift-sheen); }
+.kh-depth .kh-stepper__button:not(:disabled):active { transform: scale(calc(1 - (1 - var(--kh-depth-pressed-scale)) * 8 / 3)); box-shadow: none; background-image: none; }
+
+.kh-depth .kh-dialog { box-shadow: inset 0 0 0 1px var(--kh-depth-card-edge); }
+.kh-depth .kh-sheet { box-shadow: inset 0 1px 0 var(--kh-depth-card-edge); }
+
+/* Sidhuvudet ihopfällt med innehåll under: skuggan (AppDepth.headerShadow, annars kortens) i stället för linjen. */
+.kh-depth kh-header {
+  box-shadow: 0 4px 15px color-mix(in srgb, var(--kh-depth-header-shadow, var(--kh-depth-card-shadow)) calc(var(--kh-header-lift) * 100%), transparent);
+}
+/* Flikraden: en tydlig men mjuk skugga; vald flik skimmer och ljuskant, flikarna krymper nedtryckta. */
+.kh-depth .kh-toolbar__tabs { box-shadow: var(--kh-elevation-3); }
+.kh-depth .kh-toolbar__tab:is([aria-selected='true'], [aria-current='page']) {
+  background-image: var(--kh-lift-sheen);
+  box-shadow: var(--kh-lift-highlight);
+}
+.kh-depth :is(.kh-toolbar__tab, .kh-toolbar__action):active { transform: scale(var(--kh-depth-pressed-scale)); }
+/* Huvudknappen: en fylld knapps djup, som sjunker in vid tryck. */
+.kh-depth .kh-toolbar__action {
+  background-image: var(--kh-lift-sheen);
+  box-shadow: var(--kh-lift-highlight), var(--kh-lift-near), var(--kh-lift-far);
+}
+.kh-depth .kh-toolbar__action:active { background-image: none; box-shadow: none; }
+/* Menyn: kortens hårfina kant. */
+.kh-depth .kh-menu { box-shadow: inset 0 0 0 1px var(--kh-depth-card-edge), var(--kh-elevation-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.kh-foldout, .kh-foldout__chevron, .kh-btn, .kh-chip, .kh-segmented > *, .kh-segmented > *::before, .kh-segmented::before, .kh-card, .kh-pill, .kh-field, .kh-field__label, .kh-toolbar__tab, .kh-toolbar__label, .kh-toolbar__action, .kh-icon-btn, kh-header, .kh-check, .kh-check::before, .kh-check::after, .kh-switch, .kh-switch::before, .kh-stepper__button) { transition: none; }
+  kh-dots[bouncing] > i { animation: none; }
+}
