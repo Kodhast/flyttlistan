@@ -3,11 +3,11 @@
 // logik.js; utseendet kommer från web-ui (vendor/web-ui) och tema.css.
 
 import {
-  attSvaraPa, farSvara, fragan, fragarText, googleBild, grupper, nyFragaText, nyKnappText, pill, radText,
-  rubrikAttSvara, rubrikLista, SVAR,
+  attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragan, fragarText, googleBild, grupper,
+  nyaSaker, nyFragaText, nyKnappText, pill, radText, rubrikAttSvara, rubrikLista, SVAR, tillagdaText,
 } from './logik.js';
 
-export const VERSION = '0.3.2';
+export const VERSION = '0.4.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -92,6 +92,14 @@ async function laggTill(vad, text) {
   const sak = await api('POST', '/api/saker', { vad, text });
   lage.saker = [sak, ...lage.saker];
   rita();
+}
+
+/** Flera på en gång; svarar med hur många som lades till. */
+async function laggTillFlera(vadLista) {
+  const { saker } = await api('POST', '/api/saker', { saker: vadLista });
+  lage.saker = [...saker, ...lage.saker];
+  rita();
+  return saker.length;
 }
 
 let attRadera = null;
@@ -265,10 +273,33 @@ function oppnaSak(sak) {
   $('ark-sak').showModal();
 }
 
+const VAD_HJALP = 'En sak per rad. Klistra in en lista för att lägga in flera på en gång.';
+
+/**
+ * Arket Ny sak efter fältet Vad?: en rad som förut, flera rader blir flera saker.
+ * Svarar med läget: { flera, nya, forLang }.
+ */
+function nyLage() {
+  const f = $('form-ny').elements;
+  const rader = delaRader(f.vad.value);
+  const flera = rader.length > 1;
+  const forLang = forLangRad(rader);
+  const { nya, overhoppade } = nyaSaker(rader, lage.saker);
+  $('ny-mer').hidden = flera;
+  const stod = $('vad-stod');
+  stod.classList.toggle('kh-field__support--error', Boolean(forLang));
+  if (forLang) f.vad.setAttribute('aria-invalid', 'true');
+  else f.vad.removeAttribute('aria-invalid');
+  stod.textContent = forLang ? forLangText(forLang.rad)
+    : flera ? fleraText(rader, overhoppade, lage.jag, lage.personer) : VAD_HJALP;
+  $('ny-skicka').textContent = nyKnappText(lage.jag, lage.personer, flera ? nya.length : 1);
+  return { flera, nya, forLang };
+}
+
 function oppnaNy() {
   $('form-ny').reset();
   $('ny-forklaring').textContent = nyFragaText(lage.jag, lage.personer);
-  $('ny-skicka').textContent = nyKnappText(lage.jag, lage.personer);
+  nyLage();
   $('ark-ny').showModal();
 }
 
@@ -300,15 +331,25 @@ function koppla() {
   $('ny').addEventListener('click', oppnaNy);
   for (const id of ['ark-ny', 'ark-sak', 'ark-installningar', 'ark-om', 'dialog-radera']) stangVidSlojan($(id));
 
+  $('form-ny').elements.vad.addEventListener('input', nyLage);
   $('form-ny').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target.elements;
+    const { flera, nya, forLang } = nyLage();
+    if (forLang) { f.vad.focus(); return; }
+    if (flera && !nya.length) { meddela('Allt finns redan i listan'); return; }
     const knapp = $('ny-skicka');
     knapp.setAttribute('aria-busy', 'true');
     try {
-      await laggTill(f.vad.value, f.text.value);
-      $('ark-ny').close();
-      meddela(`${f.vad.value.trim()} är tillagd`);
+      if (flera) {
+        const n = await laggTillFlera(nya.map((r) => r.vad));
+        $('ark-ny').close();
+        meddela(n ? tillagdaText(n) : 'Allt finns redan i listan');
+      } else {
+        await laggTill(f.vad.value, f.text.value);
+        $('ark-ny').close();
+        meddela(`${f.vad.value.trim()} är tillagd`);
+      }
     } catch (fel) {
       meddela(fel.message);
     } finally {

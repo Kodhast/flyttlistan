@@ -93,6 +93,46 @@ test('en sak utan namn, för lång text eller utan JSON tas inte emot', async ()
   assert.deepEqual((await anrop(PER, 'GET', '/api/saker')).data, []);
 });
 
+test('flera saker läggs in på en gång och det som redan finns hoppas över', async () => {
+  await anrop(PER, 'POST', '/api/saker', { vad: 'Sängen' });
+  const r = await anrop(EVA, 'POST', '/api/saker', { saker: ['Lego-lådan', ' Skrivbordsstolen ', 'sängen', 'lego-lådan', 'Gosedjuren'] });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.overhoppade, 2);
+  assert.deepEqual(r.data.saker.map((s) => s.vad), ['Lego-lådan', 'Skrivbordsstolen', 'Gosedjuren']);
+  assert.deepEqual(r.data.saker.map((s) => s.id), ['sak-2', 'sak-3', 'sak-4']);
+  assert.ok(r.data.saker.every((s) => s.fraga_till === 'barn' && s.skapad_av === 'eva' && s.text === null));
+  assert.equal((await anrop(KLARA, 'GET', '/api/saker')).data.length, 4);
+
+  const fran = await anrop(KLARA, 'POST', '/api/saker', { saker: ['Akvariet', 'Studsmattan'] });
+  assert.ok(fran.data.saker.every((s) => s.fraga_till === 'foraldrar'));
+
+  const inget = await anrop(PER, 'POST', '/api/saker', { saker: ['Akvariet'] });
+  assert.deepEqual([inget.status, inget.data], [200, { saker: [], overhoppade: 1 }]);
+});
+
+test('flera saker: en ogiltig rad stoppar alla', async () => {
+  const forLang = await anrop(PER, 'POST', '/api/saker', { saker: ['Lego', 'x'.repeat(201), 'Stolen'] });
+  assert.deepEqual([forLang.status, forLang.data.fel], [400, 'Rad 2 är för lång. Korta den till högst 200 tecken.']);
+  assert.equal((await anrop(PER, 'POST', '/api/saker', { saker: ['Lego', '  '] })).status, 400);
+  assert.equal((await anrop(PER, 'POST', '/api/saker', { saker: ['Lego', 3] })).status, 400);
+  assert.equal((await anrop(PER, 'POST', '/api/saker', { saker: [] })).status, 400);
+  const manga = Array.from({ length: 101 }, (_, i) => `Sak ${i}`);
+  assert.equal((await anrop(PER, 'POST', '/api/saker', { saker: manga })).status, 400);
+  assert.deepEqual((await anrop(PER, 'GET', '/api/saker')).data, []);
+  assert.equal((await anrop(PER, 'POST', '/api/saker', { saker: manga.slice(0, 100) })).data.saker.length, 100);
+});
+
+test('flera saker: går batchen fel läggs ingen in', async () => {
+  // Två lika id ger ett fel i databasen mitt i batchen.
+  const r = hantera(new Request('https://flytt.kodhast.com/api/saker', {
+    method: 'POST',
+    headers: { 'cf-access-jwt-assertion': accessJwt({ email: PER }, { nu: S }), 'content-type': 'application/json' },
+    body: JSON.stringify({ saker: ['Lego', 'Stolen'] }),
+  }), env, { nu: NU, fetchFn, id: () => 'samma' });
+  await assert.rejects(r);
+  assert.deepEqual((await anrop(PER, 'GET', '/api/saker')).data, []);
+});
+
 test('bara den sida frågan ställs till får svara, och vem som svarade sparas', async () => {
   await anrop(PER, 'POST', '/api/saker', { vad: 'Skrivbordet' });
   assert.equal((await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' })).status, 403);

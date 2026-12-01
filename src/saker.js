@@ -2,9 +2,10 @@
 // provens likadana), personen som frågar och det som skickats, och svarar med
 // { status, data } – Workern gör om det till ett svar.
 
-import { farSvara, fragaTill, SVAR } from '../public/logik.js';
+import {
+  farSvara, forLangText, fragaTill, MAX_RADER, MAX_VAD, nyaSaker, SVAR,
+} from '../public/logik.js';
 
-const MAX_VAD = 200;
 const MAX_TEXT = 1000;
 
 function rensaText(varde, max) {
@@ -35,6 +36,33 @@ export async function laggTill(db, person, kropp, { nu, id }) {
     'INSERT INTO sak (id, vad, text, skapad_av, fraga_till, skapad) VALUES (?, ?, ?, ?, ?, ?)',
   ).bind(sak.id, sak.vad, sak.text, sak.skapad_av, sak.fraga_till, sak.skapad).run();
   return { status: 201, data: sak };
+}
+
+/**
+ * Flera saker på en gång: { saker: ["…", "…"] }. Alla rader prövas först och läggs sedan
+ * in i en batch, allt eller inget. Det som redan finns (eller står två gånger) hoppas över.
+ */
+export async function laggTillFlera(db, person, kropp, { nu, nyttId }) {
+  const in_ = kropp?.saker;
+  if (!Array.isArray(in_) || !in_.length) return fel(400, 'Skriv minst en sak.');
+  if (in_.length > MAX_RADER) return fel(400, `Högst ${MAX_RADER} saker på en gång.`);
+  const rader = [];
+  for (const [i, v] of in_.entries()) {
+    if (typeof v !== 'string' || !v.trim()) return fel(400, `Rad ${i + 1} är tom.`);
+    if (v.trim().length > MAX_VAD) return fel(400, forLangText(i + 1));
+    rader.push({ rad: i + 1, vad: v.trim() });
+  }
+  const { results } = await db.prepare('SELECT vad FROM sak').all();
+  const { nya, overhoppade } = nyaSaker(rader, results);
+  const saker = nya.map((r) => ({
+    id: nyttId(), vad: r.vad, text: null, skapad_av: person.id, fraga_till: fragaTill(person),
+    svar: null, kommentar: null, svarad_av: null, skapad: nu, besvarad: null,
+  }));
+  if (saker.length) {
+    const insert = db.prepare('INSERT INTO sak (id, vad, text, skapad_av, fraga_till, skapad) VALUES (?, ?, ?, ?, ?, ?)');
+    await db.batch(saker.map((s) => insert.bind(s.id, s.vad, s.text, s.skapad_av, s.fraga_till, s.skapad)));
+  }
+  return { status: saker.length ? 201 : 200, data: { saker, overhoppade: overhoppade.length } };
 }
 
 async function hamta(db, id) {

@@ -25,6 +25,7 @@ Så enkelt som möjligt:
 | `GET /api/jag` | personen själv och de andra (utan e-post) |
 | `GET /api/saker` | alla |
 | `POST /api/saker` `{ vad, text }` | alla; frågan går till den andra sidan |
+| `POST /api/saker` `{ saker: ["…", …] }` | alla; högst 100 på en gång, allt eller inget, det som redan finns hoppas över |
 | `PUT /api/saker/:id/svar` `{ svar, kommentar }` | den sida frågan ställs till |
 | `DELETE /api/saker/:id` | den som lade in saken |
 
@@ -65,6 +66,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.4.0 | 2026-12-01 | Flera saker på en gång: fältet Vad? tar en sak per rad, så en inklistrad lista blir en fråga per sak. Listtecken och tomma rader tas bort, och det som redan finns i listan hoppas över. |
 | 0.3.2 | 2026-12-01 | Ikonerna kommer ur web-ui:s gemensamma uppsättning (Lucide, samma som i de andra apparna); frågornas pratbubblor är Lucides och ligger kvar i sidan. web-ui 3.4.0 → 3.6.0. |
 | 0.3.1 | 2026-12-01 | Versionen i sidhuvudet, som i de andra apparna. |
 | 0.3.0 | 2026-12-01 | Appikonen i sidhuvudet och Google-bilden i avataren (ur Access identitet, initialen tills den laddats). |

@@ -22,7 +22,20 @@ export function nyDatabas() {
       return { meta: { changes: r.changes } };
     },
   });
-  return { prepare: (sql) => fraga(sql) };
+  // Som D1:s batch: alla satser i en transaktion, allt eller inget.
+  const batch = async (satser) => {
+    db.exec('BEGIN');
+    try {
+      const ut = [];
+      for (const s of satser) ut.push(await s.run());
+      db.exec('COMMIT');
+      return ut;
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  };
+  return { prepare: (sql) => fraga(sql), batch };
 }
 
 export const PERSONER = [

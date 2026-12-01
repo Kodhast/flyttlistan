@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  attSvaraPa, farSvara, fragarText, googleBild, grupper, nyFragaText, nyKnappText, pill, radText,
-  rubrikAttSvara, rubrikLista,
+  attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper,
+  nyaSaker, nyFragaText, nyKnappText, pill, radText, rubrikAttSvara, rubrikLista, tillagdaText,
 } from '../public/logik.js';
 import { EVA, KLARA, PER, SYNLIGA as P } from './hjalp.mjs';
 
@@ -105,4 +105,42 @@ test('sidhuvudet visar appikonen och versionen', () => {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /<span class="kh-header__version" id="version"><\/span>/);
   assert.match(html, /<img class="kh-header__icon" src="ikoner\/ikon-192.png" alt="">/);
+});
+
+test('en inklistrad lista delas i rader utan listtecken och tomma rader', () => {
+  const rader = delaRader('- Lego-lådan\r\n\n  * Skrivbordsstolen \n• Affischerna\n2. Gosedjuren\n3) Sängen\n– Lampan\n   \n1990-talets serietidningar\n-inget mellanslag');
+  assert.deepEqual(rader.map((r) => r.vad), [
+    'Lego-lådan', 'Skrivbordsstolen', 'Affischerna', 'Gosedjuren', 'Sängen', 'Lampan', '1990-talets serietidningar', '-inget mellanslag',
+  ]);
+  // Raden räknas i texten som den skrevs, med tomma rader.
+  assert.deepEqual(rader.slice(0, 3).map((r) => r.rad), [1, 3, 4]);
+  assert.deepEqual(delaRader(''), []);
+  assert.deepEqual(delaRader('Sängen').map((r) => r.vad), ['Sängen']);
+});
+
+test('dubbletter i listan och det som redan finns hoppas över', () => {
+  const rader = delaRader('Sängen\nLego\nlego\nAffischerna\n  sängen ');
+  const { nya, overhoppade } = nyaSaker(rader, [sak({ vad: 'Affischerna' })]);
+  assert.deepEqual(nya.map((r) => r.vad), ['Sängen', 'Lego']);
+  assert.deepEqual(overhoppade.map((r) => r.vad), ['lego', 'Affischerna', 'sängen']);
+});
+
+test('en för lång rad pekas ut med sitt radnummer', () => {
+  const rader = delaRader(`Lego\n\n${'x'.repeat(201)}\n${'y'.repeat(200)}`);
+  assert.equal(forLangRad(rader).rad, 3);
+  assert.equal(forLangRad(delaRader('y'.repeat(200))), null);
+  assert.equal(forLangText(3), 'Rad 3 är för lång. Korta den till högst 200 tecken.');
+});
+
+test('texterna för flera säger hur många, vad som hoppas över och vem som får frågan', () => {
+  const rader = delaRader('Lego\nStolen\nSängen\nGosedjuren\nAffischerna');
+  const [, , sangen] = rader;
+  assert.equal(fleraText(rader, [sangen], PER, P), '5 saker. Sängen finns redan och hoppas över. Klara får en fråga om varje sak.');
+  assert.equal(fleraText(rader, [], KLARA, P), '5 saker. Pappa och Mamma får en fråga om varje sak.');
+  assert.equal(fleraText(rader, rader.slice(0, 4), PER, P), '5 saker. 4 av dem finns redan och hoppas över. Klara får en fråga om varje sak.');
+  assert.equal(fleraText(rader, rader, PER, P), '5 saker. Alla finns redan i listan.');
+  assert.equal(nyKnappText(PER, P, 4), 'Fråga Klara om 4 saker');
+  assert.equal(nyKnappText(KLARA, P, 1), 'Fråga Pappa och Mamma');
+  assert.equal(tillagdaText(1), '1 sak är tillagd');
+  assert.equal(tillagdaText(4), '4 saker är tillagda');
 });
