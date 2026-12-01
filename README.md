@@ -51,7 +51,9 @@ Engångssteg i Cloudflare och GitHub:
    `CLOUDFLARE_API_TOKEN`. Tokenet behöver *Workers Scripts: Edit* och *D1: Edit* på kontot, och för
    den egna adressen *Workers Routes: Edit* och *DNS: Edit* på zonen kodhast.com.
 2. **Cloudflare Zero Trust → Access → Applications → Add an application → Self-hosted:**
-   namn *Flyttlistan*, domän `flytt.kodhast.com`, samma Google-inloggning som kodhast.com. Policy:
+   namn *Flyttlistan*, domän `flytt.kodhast.com`, samma Google-inloggning som kodhast.com. Under
+   *Login methods*: slå av *Accept all available identity providers*, välj bara *Google* och slå på
+   *Instant Auth*, annars visas först en sida med valet mellan Google och engångskod. Policy:
    *Allow*, *Include → Emails* med de tre adresserna. Kopiera applikationens *AUD tag*.
 3. **Cloudflare → Workers & Pages → flyttlistan → Settings → Variables and Secrets** (finns efter
    första driftsättningen): hemligheten `ACCESS_AUD` (AUD-taggen) och hemligheten `PERSONER`:
