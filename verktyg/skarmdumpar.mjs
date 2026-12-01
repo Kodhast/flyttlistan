@@ -83,6 +83,19 @@ for (const tema of ['light', 'dark']) {
     await page.fill('[name=vad]', som === 'klara' ? 'Akvariet' : 'Bokhyllan');
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(UT, `${som}-ny.${namn}.png`) });
+    // En inklistrad lista: en sak per rad, det som redan finns hoppas över.
+    await page.fill('[name=vad]', '- Lego-lådan\n- Skrivbordsstolen\n- Affischerna i hallen\n- Gosedjuren i korgen\n- Gitarren');
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(UT, `${som}-ny-flera.${namn}.png`) });
+    await page.fill('[name=vad]', `Lego-lådan\n${'Allt i bokhyllan '.repeat(13)}`);
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(UT, `${som}-ny-for-lang.${namn}.png`) });
+    if (som === 'per' && tema === 'light') {
+      await page.fill('[name=vad]', 'Lego-lådan\nSkrivbordsstolen\nGitarren');
+      await page.click('#ny-skicka');
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(UT, `${som}-ny-tillagda.${namn}.png`) });
+    }
     await page.keyboard.press('Escape');
     await ctx.close();
   }

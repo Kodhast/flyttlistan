@@ -4,7 +4,7 @@
 
 import { kontrolleraAccessJwt, NycklarSaknas } from './access.js';
 import { hittaPaEpost, lasPersoner, offentlig } from './personer.js';
-import { laggTill, listaSaker, radera, svara } from './saker.js';
+import { laggTill, laggTillFlera, listaSaker, radera, svara } from './saker.js';
 
 const json = (status, data) => new Response(data === null ? null : JSON.stringify(data), {
   status,
@@ -80,8 +80,10 @@ export async function hantera(request, env, beroenden = {}) {
   if (vag === '/api/saker' && metod === 'POST') {
     const kropp = await lasJson(request);
     if (kropp === undefined) return json(415, { fel: 'Skicka JSON.' });
-    const id = beroenden.id?.() ?? crypto.randomUUID();
-    const r = await laggTill(db, person, kropp, { nu, id });
+    const nyttId = () => beroenden.id?.() ?? crypto.randomUUID();
+    const r = Array.isArray(kropp?.saker)
+      ? await laggTillFlera(db, person, kropp, { nu, nyttId })
+      : await laggTill(db, person, kropp, { nu, id: nyttId() });
     return json(r.status, r.data);
   }
   const svarVag = vag.match(/^\/api\/saker\/([\w-]{1,64})\/svar$/);

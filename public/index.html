@@ -66,8 +66,12 @@
 <dialog class="kh-sheet" id="ark-ny" aria-labelledby="ny-rubrik">
   <form id="form-ny" class="ark-form">
     <h2 class="kh-sheet__title" id="ny-rubrik">Ny sak</h2>
-    <label class="kh-field"><input class="kh-field__input" name="vad" placeholder=" " maxlength="200" required autocomplete="off"><span class="kh-field__label">Vad?</span></label>
+    <!-- En sak per rad: en inklistrad lista blir flera saker (issue 7). -->
     <div class="kh-field-group">
+      <label class="kh-field"><textarea class="kh-field__input" name="vad" placeholder=" " rows="1" required autocomplete="off" aria-describedby="vad-stod"></textarea><span class="kh-field__label">Vad?</span></label>
+      <p class="kh-field__support" id="vad-stod"></p>
+    </div>
+    <div class="kh-field-group" id="ny-mer">
       <label class="kh-field"><textarea class="kh-field__input" name="text" placeholder=" " maxlength="1000"></textarea><span class="kh-field__label">Något mer? (valfritt)</span></label>
       <p class="kh-field__support" id="ny-forklaring"></p>
     </div>

@@ -104,10 +104,63 @@ export function nyFragaText(jag, personer) {
     : `${barnen(personer, jag)} får frågan: vill du behålla den?`;
 }
 
-/** Knappen som lägger till: "Fråga Mamma och Pappa" eller "Fråga Klara". */
-export function nyKnappText(jag, personer) {
-  return `Fråga ${jag.roll === 'barn' ? foraldrarna(personer, jag) : barnen(personer, jag)}`;
+/** Knappen som lägger till: "Fråga Mamma och Pappa", "Fråga Klara" eller "Fråga Klara om 4 saker". */
+export function nyKnappText(jag, personer, n = 1) {
+  const vem = jag.roll === 'barn' ? foraldrarna(personer, jag) : barnen(personer, jag);
+  return n > 1 ? `Fråga ${vem} om ${n} saker` : `Fråga ${vem}`;
 }
+
+// ---- Flera på en gång -----------------------------------------------------
+
+export const MAX_VAD = 200;
+export const MAX_RADER = 100;
+
+/** Jämförelsen för dubbletter: samma text utan hänsyn till stora och små bokstäver. */
+export const nyckel = (vad) => vad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('sv');
+
+/**
+ * En inklistrad lista, en sak per rad: [{ rad, vad }], rad räknad från 1 i texten.
+ * Tomma rader och listtecken i början (-, *, •, –, 1., 1)) tas bort.
+ */
+export function delaRader(text) {
+  return String(text ?? '').split(/\r?\n/)
+    .map((r, i) => ({ rad: i + 1, vad: r.replace(/^\s*(?:[-*•–]|\d{1,3}[.)])\s+/, '').trim() }))
+    .filter((r) => r.vad);
+}
+
+/** Raderna delade i nya och överhoppade: dubbletter i listan själv och det som redan finns. */
+export function nyaSaker(rader, saker) {
+  const finns = new Set(saker.map((s) => nyckel(s.vad)));
+  const nya = [];
+  const overhoppade = [];
+  for (const r of rader) {
+    const k = nyckel(r.vad);
+    if (finns.has(k)) overhoppade.push(r);
+    else { finns.add(k); nya.push(r); }
+  }
+  return { nya, overhoppade };
+}
+
+/** Första raden som är för lång, eller null. */
+export const forLangRad = (rader) => rader.find((r) => r.vad.length > MAX_VAD) ?? null;
+
+export const forLangText = (rad) => `Rad ${rad} är för lång. Korta den till högst ${MAX_VAD} tecken.`;
+
+/** Hjälptexten under fältet när flera rader klistrats in. */
+export function fleraText(rader, overhoppade, jag, personer) {
+  const delar = [`${rader.length} saker.`];
+  if (overhoppade.length) {
+    const namn = overhoppade.length <= 3 ? lista(overhoppade.map((r) => r.vad)) : `${overhoppade.length} av dem`;
+    delar.push(overhoppade.length === rader.length ? 'Alla finns redan i listan.' : `${namn} finns redan och hoppas över.`);
+  }
+  if (overhoppade.length < rader.length) {
+    delar.push(`${jag.roll === 'barn' ? foraldrarna(personer, jag) : barnen(personer, jag)} får en fråga om varje sak.`);
+  }
+  return delar.join(' ');
+}
+
+/** Meddelandet efteråt. */
+export const tillagdaText = (n) => (n === 1 ? '1 sak är tillagd' : `${n} saker är tillagda`);
 
 /**
  * Googles profilbild ur Access identitet (get-identity), i 192 punkter, eller null.
