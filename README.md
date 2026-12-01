@@ -71,6 +71,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.8.0 | 2026-12-01 | Skärmbyten som i övriga appar (android-ui #142): Inställningar och Om glider in (`kh-forward`) och listan tillbaka (`kh-back`, pilen och bakåt) via `document.startViewTransition` när webbläsaren kan, annars byts vyn direkt; kontomenyn tonar in och växer. web-ui 3.11.0. |
 | 0.7.1 | 2026-12-01 | Inställningar och Om öppnas som egna vyer, inte ark, som regeln i android-ui #142 säger för rader med ›: toppraden `kh-topbar` med tillbakapil, och adressen `#installningar` eller `#om`, så att bakåt (också Androids) går tillbaka till listan och en direktladdad adress visar vyn. Innehållet är detsamma, med raden "Ny version X finns" i Om. |
 | 0.7.0 | 2026-12-01 | Kontomenyn som i de andra apparna (android-ui #142): `kh-account-menu` ur web-ui 3.9.0 ritar avataren med två initialer, plupp efter anslutning och menyn Inställningar, Om Flyttlistan, Logga ut (som frågar först). Appen frågar `version.json` och visar en snackbar och en rad i Om-arket när en ny version finns. web-ui 3.8.0 → 3.9.0. |
 | 0.6.1 | 2026-12-01 | Svepet Radera visar papperskorgen, som i de andra apparna (android-ui #140): web-ui 3.7.0 → 3.8.0, där `kh-swipe` ritar ikonen själv. |

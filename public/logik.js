@@ -265,3 +265,12 @@ export const UNDERVYER = { '#installningar': 'installningar', '#om': 'om' };
 
 /** Vilken undervy en hash öppnar (`installningar` eller `om`), annars null: listan. */
 export const undervyFranHash = (hash) => UNDERVYER[hash] ?? null;
+
+/**
+ * Typen för skärmbytet (view transition) från vyn `fran` till `till` (undervyns namn, null = listan):
+ * `kh-forward` när en undervy öppnas, `kh-back` när man går tillbaka till listan, null när inget byts.
+ */
+export const skarmbytesTyp = (fran, till) => {
+  if (fran === till) return null;
+  return till ? 'kh-forward' : 'kh-back';
+};

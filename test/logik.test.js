@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper, mittSvar,
   nyaSaker, nyFragaText, nyKnappText, pill, radText, rostText, rubrikAttSvara, rubrikLista, tillagdaText, utfall,
-  vantarPaMig, ROST, svarAvRost, undervyFranHash,
+  vantarPaMig, ROST, svarAvRost, undervyFranHash, skarmbytesTyp,
 } from '../public/logik.js';
 import { EVA, KLARA, PER, SYNLIGA as P } from './hjalp.mjs';
 
@@ -306,4 +306,13 @@ test('kontomenyn öppnar vyerna via hashen, och bakåt (hashchange) går tillbak
   assert.match(app, /action === 'about'\) oppnaUndervy\('#om'\)/);
   assert.match(app, /addEventListener\('hashchange', visaVy\)/);
   assert.match(app, /koppla\(\);\n\s*visaVy\(\);/);
+});
+
+test('skarmbytesTyp: framåt in i en undervy, bakåt till listan, inget vid samma vy', () => {
+  assert.equal(skarmbytesTyp(null, 'installningar'), 'kh-forward');
+  assert.equal(skarmbytesTyp(null, 'om'), 'kh-forward');
+  assert.equal(skarmbytesTyp('installningar', null), 'kh-back');
+  assert.equal(skarmbytesTyp('om', null), 'kh-back');
+  assert.equal(skarmbytesTyp('om', 'om'), null);
+  assert.equal(skarmbytesTyp(null, null), null);
 });
