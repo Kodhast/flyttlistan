@@ -5,10 +5,10 @@
 import {
   attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragan, fragarText, googleBild, grupper,
   mittSvar, nyaSaker, nyFragaText, nyKnappText, pill, radText, ROST, rostas, rostText, rubrikAttSvara, rubrikLista, svarAvRost,
-  tillagdaText, undervyFranHash, vantarPaMig, visningsnamn,
+  tillagdaText, skarmbytesTyp, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.7.1';
+export const VERSION = '0.8.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -369,10 +369,19 @@ const LISTA_DELAR = ['huvud', 'innehall', 'verktygsrad'];
 const TITLAR = { installningar: 'Inställningar', om: 'Om Flyttlistan' };
 let viaMenyn = false;
 let listansRullning = 0;
+let synligVy; // undefined före första visningen (direktladdning byts utan övergång)
 
-/** Visar vyn som hashen säger: Inställningar, Om eller listan (också vid direktladdning). */
+/** Visar vyn som hashen säger, i ett skärmbyte när webbläsaren kan (pil, bakåt och menyn). */
 function visaVy() {
   const vy = undervyFranHash(location.hash);
+  const typ = synligVy === undefined ? null : skarmbytesTyp(synligVy, vy);
+  synligVy = vy;
+  if (typ && document.startViewTransition) document.startViewTransition({ update: () => byggVy(vy), types: [typ] });
+  else byggVy(vy);
+}
+
+/** Byter vad som syns till vyn `vy` (Inställningar, Om eller listan). */
+function byggVy(vy) {
   if (vy && $(`vy-${vy}`).hidden) listansRullning = window.scrollY;
   const tillListan = !vy && LISTA_DELAR.some((id) => $(id).hidden);
   for (const id of LISTA_DELAR) $(id).hidden = Boolean(vy);

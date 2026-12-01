@@ -353,7 +353,10 @@
    * - settings-href, about-href, gallery-href, sign-in-href, sign-out-href: raderna som länkar. Utan href är
    *   raden en knapp som meddelar kh-account (detail.action: settings, about, gallery, sign-in, sign-out).
    *   Komponentgalleriet står bara med gallery-href eller attributet gallery; Logga in bara med sign-in-href
-   *   eller attributet sign-in. sign-in-note är en undertext under Logga in.
+   *   eller attributet sign-in. sign-in-note är en undertext under Logga in. sign-out-text byter texten i
+   *   frågan "Logga ut?" när standardtexten inte stämmer för appen (kodhast.com).
+   * - no-settings, no-about: utan raden Inställningar respektive Om. Bara för kodhast.com, som inte är en app
+   *   (Mats beslut, android-ui #142): Inställningar bara för den som får öppna dem, ingen Om.
    * - extra: appens egna rader efter Inställningar, som JSON [{ label, href, icon }] där icon är en
    *   svg-adress (icons.svg#refresh). Bara för godkända undantag (Husjakts Status).
    * - update: en nyare version ("0.20.0"). Med version-url (t.ex. "version.json", som svarar
@@ -364,7 +367,7 @@
   class KhAccountMenu extends HTMLElement {
     static observedAttributes = [
       'app', 'name', 'email', 'photo', 'online', 'settings-href', 'about-href', 'gallery-href', 'gallery',
-      'sign-in-href', 'sign-in', 'sign-in-note', 'sign-out-href', 'extra', 'update'
+      'sign-in-href', 'sign-in', 'sign-in-note', 'sign-out-href', 'sign-out-text', 'extra', 'update', 'no-settings', 'no-about'
     ];
 
     #id = `kh-account-menu-${++accountMenus}`;
@@ -531,7 +534,9 @@
         menu.append(row, this.#divider());
       }
 
-      menu.append(this.#item({ label: 'Inställningar', icon: 'settings', href: this.getAttribute('settings-href'), action: 'settings', navigates: true }));
+      if (!this.hasAttribute('no-settings')) {
+        menu.append(this.#item({ label: 'Inställningar', icon: 'settings', href: this.getAttribute('settings-href'), action: 'settings', navigates: true }));
+      }
       if (this.hasAttribute('gallery-href') || this.hasAttribute('gallery')) {
         menu.append(this.#item({ label: 'Komponentgalleri', icon: 'gallery', href: this.getAttribute('gallery-href'), action: 'gallery', navigates: true }));
       }
@@ -539,7 +544,7 @@
         menu.append(this.#item({ label: extra.label, iconHref: extra.icon, href: extra.href, action: extra.action ?? extra.label, navigates: true }));
       }
       const update = this.getAttribute('update');
-      menu.append(this.#item({
+      if (!this.hasAttribute('no-about')) menu.append(this.#item({
         label: `Om ${app}`,
         icon: 'about',
         href: this.getAttribute('about-href'),
@@ -547,8 +552,10 @@
         navigates: true,
         supporting: update ? `Ny version ${update} finns` : null
       }));
+      // En linje före Logga ut bara när någon rad står mellan den och kontoraden (no-settings och no-about).
+      const rowsAbove = menu.querySelector('.kh-menu__item') !== null;
       if (signedIn) {
-        menu.append(this.#divider(), this.#item({ label: 'Logga ut', icon: 'sign-out', action: 'sign-out-ask' }));
+        menu.append(...(rowsAbove ? [this.#divider()] : []), this.#item({ label: 'Logga ut', icon: 'sign-out', action: 'sign-out-ask' }));
       } else if (this.hasAttribute('sign-in-href') || this.hasAttribute('sign-in')) {
         menu.append(this.#divider(), this.#item({
           label: 'Logga in med Google',
@@ -597,7 +604,9 @@
       title.textContent = 'Logga ut?';
       const text = document.createElement('p');
       text.className = 'kh-dialog__text';
-      text.textContent = `Det du sparat i ${app} finns kvar i ditt konto och kommer tillbaka när du loggar in igen.`;
+      text.textContent =
+        this.getAttribute('sign-out-text') ||
+        `Det du sparat i ${app} finns kvar i ditt konto och kommer tillbaka när du loggar in igen.`;
       const actions = document.createElement('div');
       actions.className = 'kh-dialog__actions';
       const cancel = document.createElement('button');
