@@ -7,7 +7,7 @@ import {
   rubrikAttSvara, rubrikLista, SVAR,
 } from './logik.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -354,6 +354,7 @@ function koppla() {
 }
 
 async function start() {
+  $('version').textContent = VERSION;
   koppla();
   try {
     const { jag, personer } = await api('GET', '/api/jag');

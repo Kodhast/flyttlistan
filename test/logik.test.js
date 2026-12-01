@@ -101,7 +101,8 @@ test('Google-bilden tas ur Access identitet i 192 punkter, men bara Googles prof
   assert.equal(googleBild(null), null);
 });
 
-test('sidhuvudet visar appikonen', () => {
+test('sidhuvudet visar appikonen och versionen', () => {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<span class="kh-header__version" id="version"><\/span>/);
   assert.match(html, /<img class="kh-header__icon" src="ikoner\/ikon-192.png" alt="">/);
 });
