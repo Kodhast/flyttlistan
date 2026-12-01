@@ -71,6 +71,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.7.0 | 2026-12-01 | Kontomenyn som i de andra apparna (android-ui #142): `kh-account-menu` ur web-ui 3.9.0 ritar avataren med två initialer, plupp efter anslutning och menyn Inställningar, Om Flyttlistan, Logga ut (som frågar först). Appen frågar `version.json` och visar en snackbar och en rad i Om-arket när en ny version finns. web-ui 3.8.0 → 3.9.0. |
 | 0.6.1 | 2026-12-01 | Svepet Radera visar papperskorgen, som i de andra apparna (android-ui #140): web-ui 3.7.0 → 3.8.0, där `kh-swipe` ritar ikonen själv. |
 | 0.6.0 | 2026-12-01 | Röstknappen `kh-vote` ur web-ui 3.7.0 i stället för segmentväljaren, som all röstning i apparna: i korten, sist på raderna man svarar på (ett val sparas direkt) och i arket. Föräldrarnas röster i arket visas med `kh-vote-mark`. Ja i appens gröna ton, kanske i den gula, nej i web-ui:s röda. web-ui 3.6.0 → 3.7.0. |
 | 0.5.0 | 2026-12-01 | Båda föräldrarna röstar på barnets frågor, var för sig. Lika röster avgör; olika röster syns som *Ni tycker olika* hos föräldrarna tills de är överens, medan barnet ser *Väntar*. Dagens svar blir en röst från den som svarade (migrering 0002), så redan besvarade frågor kommer tillbaka hos den andra föräldern. |

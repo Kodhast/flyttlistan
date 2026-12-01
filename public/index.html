@@ -33,7 +33,7 @@
     <span class="kh-header__name">Flyttlistan</span>
     <span class="kh-header__version" id="version"></span>
     <div class="kh-header__trailing">
-      <button class="kh-avatar" id="avatar" type="button" popovertarget="kontomeny" aria-haspopup="menu" aria-label="Konto"><span class="kh-avatar__circle" id="initial"></span></button>
+      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.7.0" version-url="version.json"></kh-account-menu>
     </div>
     <h1 class="kh-header__title"><kh-dots id="prickar" bouncing><i></i><i></i></kh-dots><span id="rubrik">Att svara på</span></h1>
     <p class="kh-header__subtitle" id="underrubrik">&nbsp;</p>
@@ -48,17 +48,6 @@
     </div>
     <button class="kh-toolbar__action" id="ny" type="button" aria-label="Lägg till sak"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#add"/></svg></button>
   </kh-toolbar>
-
-  <div class="kh-menu kontomeny" id="kontomeny" popover role="menu" aria-label="Konto">
-    <div class="kh-row kontorad">
-      <span class="kh-row__text"><span class="kh-row__title" id="konto-namn"></span><span class="kh-row__subtitle" id="konto-epost"></span></span>
-    </div>
-    <hr class="kh-divider">
-    <button class="kh-menu__item" type="button" role="menuitem" id="oppna-installningar"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#settings"/></svg>Inställningar</button>
-    <button class="kh-menu__item" type="button" role="menuitem" id="oppna-om"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#info"/></svg>Om Flyttlistan</button>
-    <hr class="kh-divider">
-    <a class="kh-menu__item" role="menuitem" href="/cdn-cgi/access/logout"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#logout"/></svg>Logga ut</a>
-  </div>
 
   <!-- Rösternas meny, delad av röstknapparna i korten och raderna (kh-vote). -->
   <div class="kh-menu kh-menu--icons" id="rost-meny" popover role="menu" aria-label="Svar">
@@ -147,6 +136,10 @@
     <h2 class="kh-sheet__title" id="om-rubrik">Om Flyttlistan</h2>
     <p class="kh-text-body">Vad som följer med när vi flyttar. Den som lägger in en sak frågar, den andra sidan svarar ja, kanske eller nej.</p>
     <p class="kh-text-item-subtitle" id="om-version"></p>
+    <div class="kh-row" id="om-ny" hidden>
+      <span class="kh-row__text"><span class="kh-row__title" id="om-ny-text"></span></span>
+      <button class="kh-btn kh-btn--text" id="om-ladda-om" type="button">Ladda om</button>
+    </div>
   </div>
 </dialog>
 </body>

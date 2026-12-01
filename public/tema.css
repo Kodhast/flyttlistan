@@ -204,4 +204,3 @@
 #sak-svaret { margin: 0; }
 .ditt-svar { display: flex; align-items: center; justify-content: space-between; }
 .sak-roster { display: flex; flex-direction: column; gap: var(--kh-space-xs); }
-.kontorad { pointer-events: none; }

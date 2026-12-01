@@ -250,3 +250,31 @@ test('alla röster går via röstknappen: ingen segmentväljare för svar, en de
       [['up', 'Ja'], ['neutral', 'Kanske'], ['down', 'Nej']]);
   }
 });
+
+test('version.json säger samma version som package.json och appen', () => {
+  const paket = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const ut = JSON.parse(readFileSync(new URL('../public/version.json', import.meta.url), 'utf8'));
+  assert.deepEqual(ut, { version: paket.version });
+});
+
+test('kontomenyn är kh-account-menu i sidhuvudet, med appens namn, utloggning och version.json', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const paket = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const huvud = html.slice(html.indexOf('<kh-header>'), html.indexOf('</kh-header>'));
+  assert.match(huvud, /<div class="kh-header__trailing">\s*<kh-account-menu id="konto" app="Flyttlistan" sign-out-href="\/cdn-cgi\/access\/logout" version="\d+\.\d+\.\d+" version-url="version.json"><\/kh-account-menu>/);
+  // Inställningar och Om är knappar (inga href) som öppnar arken via kh-account.
+  assert.doesNotMatch(huvud, /settings-href|about-href/);
+  // Menyn frågar när den kopplas in, så versionen står i sidan och ska vara den som körs.
+  assert.match(huvud, new RegExp(`version="${paket.version.replaceAll('.', '\\.')}"`));
+  assert.match(app, /addEventListener\('kh-account'/);
+  assert.match(app, /addEventListener\('kh-update'/);
+});
+
+test('en ny version ger snackbaren "Ny version X finns" med Ladda om, och raden i Om-arket', () => {
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(app, /meddela\(`Ny version \$\{e\.detail\.version\} finns`, \{ atgard: 'Ladda om'/);
+  assert.match(app, /textContent = `Ny version \$\{e\.detail\.version\} finns`/);
+  assert.match(html, /id="om-ladda-om" type="button">Ladda om</);
+});

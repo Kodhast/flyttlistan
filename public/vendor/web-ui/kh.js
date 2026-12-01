@@ -11,9 +11,12 @@
  * - <kh-segmented>  Segmentvalet, ett val i taget (AppSegmentedChoice).
  * - <kh-time-picker> Tidsväljaren som rullhjul, timme och minut (TimePickerPopup).
  * - <kh-stepper>    Antal med − och + (QuantityStepper).
+ * - <kh-account-menu> Avataren i sidhuvudet med kontomenyn under (AccountMenuAvatar), och frågan efter en
+ *                   ny version (UpdateChecker).
  *
  * Val meddelas med händelsen kh-select (detail: { index, value }), en dragning med kh-refresh, en ny tid
- * i tidsväljaren och ett nytt antal i stegaren med change.
+ * i tidsväljaren och ett nytt antal i stegaren med change. Kontomenyns val meddelas med kh-account
+ * (detail: { action }) och en ny version med kh-update (detail: { version }).
  */
 (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -80,6 +83,9 @@
       this.#resize.observe(this);
       const trailing = this.querySelector(':scope > .kh-header__trailing');
       if (trailing) this.#resize.observe(trailing);
+      // Pricken för en ny version (data-update) gör versionen bredare.
+      const version = this.querySelector(':scope > .kh-header__version');
+      if (version) this.#resize.observe(version);
       this.#measure();
       document.fonts?.ready.then(() => this.isConnected && this.#measure());
     }
@@ -284,6 +290,348 @@
     const menu = menuFor(button);
     if (menu) anchorMenu(button, menu);
   }, true);
+
+  /* ---------- Kontomenyn (AccountMenuAvatar) och en ny version (UpdateChecker) ---------- */
+
+  /** android-ui:s initialer: första bokstaven i första och sista ordet, versalt ("Anna Berg" → "AB"). */
+  const initials = (name) => {
+    const words = String(name ?? '').trim().split(/\s+/).filter((word) => /\p{L}/u.test(word));
+    if (words.length === 0) return null;
+    return (words.length > 1 ? [words[0], words.at(-1)] : [words[0]])
+      .map((word) => word.match(/\p{L}/u)[0].toUpperCase())
+      .join('');
+  };
+
+  /** "1.10.0" > "1.9.2": talen jämförs ett i taget; det som inte är tal räknas som 0. */
+  const newer = (candidate, current) => {
+    const parts = (version) => String(version).replace(/^v/, '').split('.').map((part) => parseInt(part, 10) || 0);
+    const a = parts(candidate);
+    const b = parts(current);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+    }
+    return false;
+  };
+
+  // Högst en fråga per adress och timme (som android-ui:s rememberAppUpdate), och svaret delas av alla menyer
+  // på sidan – också en som ritas på nytt vid ett vybyte. kh-update meddelas en gång per ny version.
+  const UPDATE_INTERVAL = 60 * 60 * 1000;
+  const updates = new Map();
+
+  async function checkVersion(url, current, force = false) {
+    const known = updates.get(url) ?? { at: -Infinity, version: null, announced: null, pending: null };
+    updates.set(url, known);
+    if (known.pending) return known.pending;
+    if (!force && Date.now() - known.at < UPDATE_INTERVAL) return known.version;
+    known.at = Date.now();
+    known.pending = (async () => {
+      try {
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) return known.version;
+        const { version } = await response.json();
+        if (typeof version === 'string' && newer(version, current)) known.version = version;
+      } catch {
+        // Utan nät eller utan filen: ingen ny version.
+      } finally {
+        known.pending = null;
+      }
+      return known.version;
+    })();
+    return known.pending;
+  }
+
+  let accountMenus = 0;
+
+  /**
+   * <kh-account-menu> ritar avataren (kh-avatar) och menyn under den (kh-menu) ur sina attribut, i android-ui:s
+   * fasta ordning (#102, variant B): kontoraden · Inställningar · [Komponentgalleri] · [appens extra rader] ·
+   * Om <app> ("Ny version X finns" under) · linje · Logga ut (frågar "Logga ut?") eller Logga in med Google.
+   *
+   * - app: appens namn ("Om Husjakt", frågan före Logga ut).
+   * - name, email, photo: den inloggade. Inloggad = name eller email satt; utloggad är avataren personikonen.
+   * - online: "true" grön plupp, "false" grå ring, utan attribut ingen; bara inloggad.
+   * - settings-href, about-href, gallery-href, sign-in-href, sign-out-href: raderna som länkar. Utan href är
+   *   raden en knapp som meddelar kh-account (detail.action: settings, about, gallery, sign-in, sign-out).
+   *   Komponentgalleriet står bara med gallery-href eller attributet gallery; Logga in bara med sign-in-href
+   *   eller attributet sign-in. sign-in-note är en undertext under Logga in.
+   * - extra: appens egna rader efter Inställningar, som JSON [{ label, href, icon }] där icon är en
+   *   svg-adress (icons.svg#refresh). Bara för godkända undantag (Husjakts Status).
+   * - update: en nyare version ("0.20.0"). Med version-url (t.ex. "version.json", som svarar
+   *   { "version": "0.20.0" }) och version (den som körs) frågar menyn själv när sidan visas och när den
+   *   tas fram igen, högst en gång i timmen, sätter update, pricken i sidhuvudets kh-header__version
+   *   (data-update) och meddelar kh-update en gång per ny version.
+   */
+  class KhAccountMenu extends HTMLElement {
+    static observedAttributes = [
+      'app', 'name', 'email', 'photo', 'online', 'settings-href', 'about-href', 'gallery-href', 'gallery',
+      'sign-in-href', 'sign-in', 'sign-in-note', 'sign-out-href', 'extra', 'update'
+    ];
+
+    #id = `kh-account-menu-${++accountMenus}`;
+    #dialog = null;
+    #onVisible = () => {
+      if (document.visibilityState === 'visible') this.#check();
+    };
+
+    connectedCallback() {
+      this.#render();
+      document.addEventListener('visibilitychange', this.#onVisible);
+      window.addEventListener('focus', this.#onVisible);
+      this.#check();
+    }
+
+    disconnectedCallback() {
+      document.removeEventListener('visibilitychange', this.#onVisible);
+      window.removeEventListener('focus', this.#onVisible);
+      this.#dialog?.remove();
+      this.#dialog = null;
+    }
+
+    attributeChangedCallback() {
+      if (this.isConnected) this.#render();
+    }
+
+    get signedIn() {
+      return this.hasAttribute('name') || this.hasAttribute('email');
+    }
+
+    async #check() {
+      const url = this.getAttribute('version-url');
+      const current = this.getAttribute('version');
+      if (!url || !current) return;
+      const version = await checkVersion(url, current);
+      if (!version || !this.isConnected) return;
+      if (this.getAttribute('update') !== version) this.setAttribute('update', version);
+      this.closest('kh-header')?.querySelector(':scope > .kh-header__version')?.setAttribute('data-update', '');
+      const known = updates.get(url);
+      if (known.announced !== version) {
+        known.announced = version;
+        this.dispatchEvent(new CustomEvent('kh-update', { bubbles: true, detail: { version } }));
+      }
+    }
+
+    #act(action) {
+      this.dispatchEvent(new CustomEvent('kh-account', { bubbles: true, detail: { action } }));
+    }
+
+    /** En rad i menyn: länk med href, annars en knapp som meddelar [action]. */
+    #item({ label, icon, href, action, supporting = null, navigates = false, iconHref = null }) {
+      const item = document.createElement(href ? 'a' : 'button');
+      item.className = 'kh-menu__item';
+      item.setAttribute('role', 'menuitem');
+      if (href) item.href = href;
+      else {
+        item.type = 'button';
+        item.addEventListener('click', () => (action === 'sign-out-ask' ? this.#askSignOut() : this.#act(action)));
+      }
+      if (iconHref) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', 'kh-account-menu__extra');
+        svg.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS(SVG_NS, 'use');
+        use.setAttribute('href', iconHref);
+        svg.append(use);
+        item.append(svg);
+      } else {
+        const mark = document.createElement('span');
+        mark.className = `kh-account-menu__icon kh-account-menu__icon--${icon}`;
+        mark.setAttribute('aria-hidden', 'true');
+        item.append(mark);
+      }
+      const text = document.createElement('span');
+      text.className = 'kh-menu__text';
+      text.append(label);
+      if (supporting) {
+        const under = document.createElement('span');
+        under.className = 'kh-menu__supporting';
+        under.textContent = supporting;
+        text.append(under);
+      }
+      item.append(text);
+      if (navigates) {
+        const chevron = document.createElement('span');
+        chevron.className = 'kh-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+        item.append(chevron);
+      }
+      return item;
+    }
+
+    #avatar({ button }) {
+      const name = this.getAttribute('name') || this.getAttribute('email');
+      const photo = this.getAttribute('photo');
+      const avatar = document.createElement(button ? 'button' : 'span');
+      avatar.className = 'kh-avatar';
+      const circle = document.createElement('span');
+      circle.className = 'kh-avatar__circle';
+      const letters = this.signedIn ? initials(name) : null;
+      if (letters) circle.append(letters);
+      else {
+        const person = document.createElement('span');
+        person.className = 'kh-account-menu__icon kh-account-menu__icon--person';
+        circle.append(person);
+      }
+      if (this.signedIn && photo) {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.referrerPolicy = 'no-referrer';
+        image.addEventListener('error', () => image.remove());
+        image.src = photo;
+        circle.append(image);
+      }
+      avatar.append(circle);
+      return avatar;
+    }
+
+    #render() {
+      const app = this.getAttribute('app') ?? '';
+      const signedIn = this.signedIn;
+      const online = this.getAttribute('online');
+
+      const avatar = this.#avatar({ button: true });
+      avatar.type = 'button';
+      avatar.setAttribute('popovertarget', this.#id);
+      avatar.setAttribute('aria-haspopup', 'menu');
+      avatar.setAttribute('aria-expanded', 'false');
+      if (signedIn && online === 'true') avatar.classList.add('kh-avatar--online');
+      if (signedIn && online === 'false') avatar.classList.add('kh-avatar--offline');
+      avatar.setAttribute('aria-label', `Konto och inställningar${signedIn && online === 'false' ? ', ingen anslutning' : ''}`);
+
+      const menu = document.createElement('div');
+      menu.className = 'kh-menu kh-account-menu';
+      menu.id = this.#id;
+      menu.popover = 'auto';
+      menu.setAttribute('role', 'menu');
+      menu.setAttribute('aria-label', 'Konto');
+
+      if (signedIn) {
+        const row = document.createElement('div');
+        row.className = 'kh-row';
+        const leading = document.createElement('span');
+        leading.className = 'kh-row__leading';
+        leading.append(this.#avatar({ button: false }));
+        const text = document.createElement('span');
+        text.className = 'kh-row__text';
+        const name = this.getAttribute('name');
+        const email = this.getAttribute('email');
+        const provider = 'Inloggad med Google';
+        const title = name || email || provider;
+        const subtitle = email && email !== title ? email : provider !== title ? provider : null;
+        const titleElement = document.createElement('span');
+        titleElement.className = 'kh-row__title';
+        titleElement.textContent = title;
+        text.append(titleElement);
+        if (subtitle) {
+          const subtitleElement = document.createElement('span');
+          subtitleElement.className = 'kh-row__subtitle';
+          subtitleElement.textContent = subtitle;
+          text.append(subtitleElement);
+        }
+        row.append(leading, text);
+        menu.append(row, this.#divider());
+      }
+
+      menu.append(this.#item({ label: 'Inställningar', icon: 'settings', href: this.getAttribute('settings-href'), action: 'settings', navigates: true }));
+      if (this.hasAttribute('gallery-href') || this.hasAttribute('gallery')) {
+        menu.append(this.#item({ label: 'Komponentgalleri', icon: 'gallery', href: this.getAttribute('gallery-href'), action: 'gallery', navigates: true }));
+      }
+      for (const extra of this.#extra()) {
+        menu.append(this.#item({ label: extra.label, iconHref: extra.icon, href: extra.href, action: extra.action ?? extra.label, navigates: true }));
+      }
+      const update = this.getAttribute('update');
+      menu.append(this.#item({
+        label: `Om ${app}`,
+        icon: 'about',
+        href: this.getAttribute('about-href'),
+        action: 'about',
+        navigates: true,
+        supporting: update ? `Ny version ${update} finns` : null
+      }));
+      if (signedIn) {
+        menu.append(this.#divider(), this.#item({ label: 'Logga ut', icon: 'sign-out', action: 'sign-out-ask' }));
+      } else if (this.hasAttribute('sign-in-href') || this.hasAttribute('sign-in')) {
+        menu.append(this.#divider(), this.#item({
+          label: 'Logga in med Google',
+          icon: 'sign-in',
+          href: this.getAttribute('sign-in-href'),
+          action: 'sign-in',
+          supporting: this.getAttribute('sign-in-note')
+        }));
+      }
+
+      // Menyn behåller sitt läge om attributen ändras medan den är öppen.
+      const open = this.querySelector(':scope > .kh-menu')?.matches(':popover-open');
+      this.replaceChildren(avatar, menu);
+      if (open) {
+        anchorMenu(avatar, menu);
+        menu.showPopover();
+      }
+    }
+
+    #extra() {
+      try {
+        const extra = JSON.parse(this.getAttribute('extra') ?? '[]');
+        return Array.isArray(extra) ? extra.filter((item) => item && item.label) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    #divider() {
+      const line = document.createElement('hr');
+      line.className = 'kh-divider';
+      return line;
+    }
+
+    /** "Logga ut?" i en kh-dialog, som android-ui:s SignOutConfirm; Logga ut följer sign-out-href eller meddelar sign-out. */
+    #askSignOut() {
+      const app = this.getAttribute('app') ?? '';
+      this.#dialog?.remove();
+      const dialog = document.createElement('dialog');
+      dialog.className = 'kh-dialog';
+      const titleId = `${this.#id}-fraga`;
+      dialog.setAttribute('aria-labelledby', titleId);
+      const title = document.createElement('h2');
+      title.className = 'kh-dialog__title';
+      title.id = titleId;
+      title.textContent = 'Logga ut?';
+      const text = document.createElement('p');
+      text.className = 'kh-dialog__text';
+      text.textContent = `Det du sparat i ${app} finns kvar i ditt konto och kommer tillbaka när du loggar in igen.`;
+      const actions = document.createElement('div');
+      actions.className = 'kh-dialog__actions';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'kh-btn kh-btn--text';
+      cancel.textContent = 'Avbryt';
+      cancel.addEventListener('click', () => dialog.close());
+      const href = this.getAttribute('sign-out-href');
+      const confirm = document.createElement(href ? 'a' : 'button');
+      confirm.className = 'kh-btn kh-btn--primary';
+      confirm.textContent = 'Logga ut';
+      if (href) confirm.href = href;
+      else {
+        confirm.type = 'button';
+        confirm.addEventListener('click', () => {
+          dialog.close();
+          this.#act('sign-out');
+        });
+      }
+      actions.append(cancel, confirm);
+      dialog.append(title, text, actions);
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        if (this.#dialog === dialog) this.#dialog = null;
+      });
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+      document.body.append(dialog);
+      this.#dialog = dialog;
+      dialog.showModal();
+    }
+  }
+  customElements.define('kh-account-menu', KhAccountMenu);
 
   /* ---------- Flikraden (AppFloatingToolbar) ---------- */
 
