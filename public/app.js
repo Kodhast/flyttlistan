@@ -3,11 +3,11 @@
 // logik.js; utseendet kommer från web-ui (vendor/web-ui) och tema.css.
 
 import {
-  attSvaraPa, farSvara, fragan, fragarText, grupper, nyFragaText, nyKnappText, pill, radText,
+  attSvaraPa, farSvara, fragan, fragarText, googleBild, grupper, nyFragaText, nyKnappText, pill, radText,
   rubrikAttSvara, rubrikLista, SVAR,
 } from './logik.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -201,6 +201,36 @@ function avatar() {
   knapp.setAttribute('aria-label', `Konto: ${lage.jag.namn}${navigator.onLine ? '' : ', ingen anslutning'}`);
 }
 
+const BILD_NYCKEL = 'bild';
+
+/** Bilden i avataren; initialen står kvar tills bilden har laddats, och om den inte gör det. */
+function visaBild(url) {
+  if (!url) return;
+  const bild = new Image();
+  bild.alt = '';
+  bild.referrerPolicy = 'no-referrer';
+  bild.onload = () => $('initial').replaceChildren(bild);
+  bild.src = url;
+}
+
+/**
+ * Google-bilden ur Access identitet på appens egen adress, där kakan finns. Senast kända
+ * bilden visas direkt; finns ingen identitet (lokalt, utan nät) blir initialen kvar.
+ */
+async function profilbild() {
+  let sparad = null;
+  try { sparad = localStorage.getItem(BILD_NYCKEL); } catch {}
+  visaBild(sparad);
+  try {
+    const svar = await fetch('/cdn-cgi/access/get-identity');
+    if (!svar.ok) return;
+    const url = googleBild(await svar.json());
+    if (!url || url === sparad) return;
+    try { localStorage.setItem(BILD_NYCKEL, url); } catch {}
+    visaBild(url);
+  } catch {}
+}
+
 // ---- Arken ----------------------------------------------------------------
 
 let valtSvar = null;
@@ -335,6 +365,7 @@ async function start() {
     return;
   }
   $('initial').textContent = lage.jag.namn.slice(0, 1).toUpperCase();
+  profilbild();
   $('konto-namn').textContent = lage.jag.namn;
   $('konto-epost').textContent = lage.jag.epost;
   rita();
