@@ -119,6 +119,10 @@
   --kh-mask-add: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'/%3E%3C/svg%3E");
   --kh-mask-remove: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 13H5v-2h14v2z'/%3E%3C/svg%3E");
   --kh-mask-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z'/%3E%3C/svg%3E");
+  /* Svepets ikoner (Lucide trash-2, archive, eye-off ur icons.svg): radera, arkivera, dölj. */
+  --kh-mask-swipe-delete: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 11v6'/%3E%3Cpath d='M14 11v6'/%3E%3Cpath d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/%3E%3C/g%3E%3C/svg%3E");
+  --kh-mask-swipe-archive: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z'/%3E%3Cpath d='M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8'/%3E%3Cpath d='M10 12h4'/%3E%3C/g%3E%3C/svg%3E");
+  --kh-mask-swipe-hide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49'/%3E%3Cpath d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/%3E%3Cpath d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* Tryckläget (Material 3:s state layer): ett lager i innehållets färg. */
@@ -289,6 +293,25 @@ kh-swipe { display: block; position: relative; overflow: hidden; border-radius: 
   font: var(--kh-type-button);
 }
 kh-swipe[tone='hide'] .kh-swipe__background { background-color: var(--kh-primary-container); color: var(--kh-on-primary-container); }
+/*
+ * Ikonen före texten ritar biblioteket själv, så att ingen app kan glömma den (android-ui #140): papperskorgen när
+ * svepet raderar, arkivet med tone="hide" och ett överstruket öga med icon="hide" (Dölj). icon="archive" och
+ * icon="delete" väljer de andra. En svg som appen lagt i bakgrunden står i stället.
+ */
+.kh-swipe__background::before {
+  content: '';
+  flex: none;
+  inline-size: var(--kh-icon-standard);
+  block-size: var(--kh-icon-standard);
+  background-color: currentColor;
+  -webkit-mask: var(--kh-swipe-icon, var(--kh-mask-swipe-delete)) center / contain no-repeat;
+  mask: var(--kh-swipe-icon, var(--kh-mask-swipe-delete)) center / contain no-repeat;
+}
+kh-swipe[tone='hide'] { --kh-swipe-icon: var(--kh-mask-swipe-archive); }
+kh-swipe[icon='delete'] { --kh-swipe-icon: var(--kh-mask-swipe-delete); }
+kh-swipe[icon='archive'] { --kh-swipe-icon: var(--kh-mask-swipe-archive); }
+kh-swipe[icon='hide'] { --kh-swipe-icon: var(--kh-mask-swipe-hide); }
+.kh-swipe__background:has(> svg)::before { content: none; }
 kh-swipe[data-state] .kh-swipe__background { display: flex; }
 kh-swipe > :not(.kh-swipe__background) {
   position: relative;
@@ -1840,11 +1863,13 @@ kh-refresh[data-state='pulling'] > .kh-refresh__indicator { transition: none; }
   91.6667% { translate: 0 -0.616px; }
 }
 
-/* Förbi svepets gräns (data-armed, kh.js): helröd yta, och papperskorgen (en svg i bakgrunden) växer och skakar. */
+/* Förbi svepets gräns (data-armed, kh.js): helröd yta, och papperskorgen (bibliotekets eller appens svg) växer och skakar. */
 kh-swipe:not([tone='hide'])[data-armed] .kh-swipe__background { background-color: var(--kh-error); color: var(--kh-on-error); }
 .kh-swipe__background { transition: background-color 150ms ease, color 150ms ease; }
+.kh-swipe__background::before { transition: scale 200ms var(--kh-motion-spring); }
 .kh-swipe__background > svg { flex: none; inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); transition: scale 200ms var(--kh-motion-spring); }
-kh-swipe:not([tone='hide'])[data-armed] .kh-swipe__background > svg { scale: 1.12; animation: kh-shake 360ms ease-out; }
+kh-swipe:not([tone='hide'])[data-armed] .kh-swipe__background > svg,
+kh-swipe:not([tone='hide'])[data-armed] .kh-swipe__background::before { scale: 1.12; animation: kh-shake 360ms ease-out; }
 @keyframes kh-shake {
   25% { rotate: -7deg; }
   55% { rotate: 7deg; }
@@ -2076,6 +2101,6 @@ kh-refresh[data-state='refreshing'] > .kh-refresh__indicator > svg { animation: 
 @media (prefers-reduced-motion: reduce) {
   :is(.kh-foldout, .kh-foldout__chevron, .kh-btn, .kh-chip, .kh-segmented > *, .kh-segmented > *::before, .kh-segmented::before, .kh-card, .kh-pill, .kh-field, .kh-field__label, .kh-toolbar__tab, .kh-toolbar__label, .kh-toolbar__action, .kh-icon-btn, kh-header, .kh-check, .kh-check::before, .kh-check::after, .kh-switch, .kh-switch::before, .kh-stepper__button) { transition: none; }
   kh-dots[bouncing] > i { animation: none; }
-  :is(.kh-toolbar__action > svg, .kh-switch-row__icon, .kh-favorite > svg, .kh-swipe__background, .kh-swipe__background > svg, .kh-vote__eye) { transition: none; animation: none; }
+  :is(.kh-toolbar__action > svg, .kh-switch-row__icon, .kh-favorite > svg, .kh-swipe__background, .kh-swipe__background > svg, .kh-swipe__background::before, .kh-vote__eye) { transition: none; animation: none; }
   kh-refresh[data-state='refreshing'] > .kh-refresh__indicator > svg { animation: none; }
 }

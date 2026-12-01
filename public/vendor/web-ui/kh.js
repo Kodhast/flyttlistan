@@ -502,7 +502,9 @@
    * eller penna drar raden undan och visar label på felfärgen bakom. Släpps raden efter en tredjedel av bredden,
    * eller efter ett snabbt drag, meddelas kh-swipe (bubblar), och raden glider tillbaka – appen frågar i en
    * kh-dialog innan något raderas (android-ui:s SwipeToDelete). Med tone="hide" är bakgrunden primärtonen och appen
-   * döljer raden direkt, med Ångra (SwipeToHide). Svep åt höger tas aldrig: det går vidare till sidan. Med musen
+   * döljer raden direkt, med Ångra (SwipeToHide). Ikonen före texten ritar kh.css själv: papperskorgen, med
+   * tone="hide" arkivet och med icon="hide" ett överstruket öga. Orden är Radera (för gott, med frågan), Arkivera
+   * eller Dölj (med Ångra) – aldrig "Ta bort" (android-ui #140). Svep åt höger tas aldrig: det går vidare till sidan. Med musen
    * finns inget svep; raden ska alltid också ha Radera synligt (kh-btn--destructive-text sist i det utfällda).
    * Ett svep åt vänster som avgjorts här förbrukas (preventDefault), och elementet har data-own-swipe="left", så att
    * en sidas eget sidledssvep kan låta det vara.
