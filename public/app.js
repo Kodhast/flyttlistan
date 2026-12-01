@@ -8,7 +8,7 @@ import {
   tillagdaText, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.6.1';
+export const VERSION = '0.7.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -231,26 +231,19 @@ function rita() {
   markning.textContent = vantar || '';
   $('innehall').replaceChildren(...(!lage.laddad ? [] : svara ? vyAttSvara() : vyLista()));
   if ($('ark-sak').open) fyllSak(lage.saker.find((s) => s.id === lage.oppen));
-  avatar();
+  online();
 }
 
-function avatar() {
-  const knapp = $('avatar');
-  knapp.classList.toggle('kh-avatar--online', navigator.onLine);
-  knapp.classList.toggle('kh-avatar--offline', !navigator.onLine);
-  knapp.setAttribute('aria-label', `Konto: ${lage.jag.namn}${navigator.onLine ? '' : ', ingen anslutning'}`);
+/** Pluppen på avataren: grön med nät, grå ring utan. */
+function online() {
+  $('konto').setAttribute('online', String(navigator.onLine));
 }
 
 const BILD_NYCKEL = 'bild';
 
-/** Bilden i avataren; initialen står kvar tills bilden har laddats, och om den inte gör det. */
+/** Googles bild i avataren; kontomenyn visar initialerna tills bilden har laddats. */
 function visaBild(url) {
-  if (!url) return;
-  const bild = new Image();
-  bild.alt = '';
-  bild.referrerPolicy = 'no-referrer';
-  bild.onload = () => $('initial').replaceChildren(bild);
-  bild.src = url;
+  if (url) $('konto').setAttribute('photo', url);
 }
 
 /**
@@ -427,21 +420,27 @@ function koppla() {
   $('radera-avbryt').addEventListener('click', () => $('dialog-radera').close());
   $('radera-ja').addEventListener('click', radera);
 
-  $('oppna-installningar').addEventListener('click', () => {
-    $('kontomeny').hidePopover();
-    const t = tema();
-    for (const b of $('tema-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === t));
-    $('ark-installningar').showModal();
+  $('konto').addEventListener('kh-account', (e) => {
+    if (e.detail.action === 'settings') {
+      const t = tema();
+      for (const b of $('tema-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === t));
+      $('ark-installningar').showModal();
+    } else if (e.detail.action === 'about') {
+      $('om-version').textContent = `Version ${VERSION}`;
+      $('ark-om').showModal();
+    }
   });
+  // En nyare version finns (kontomenyn frågar version.json): snackbar och rad i Om-arket.
+  $('konto').addEventListener('kh-update', (e) => {
+    $('om-ny-text').textContent = `Ny version ${e.detail.version} finns`;
+    $('om-ny').hidden = false;
+    meddela(`Ny version ${e.detail.version} finns`, { atgard: 'Ladda om', gor: () => location.reload() });
+  });
+  $('om-ladda-om').addEventListener('click', () => location.reload());
   $('tema-val').addEventListener('kh-select', (e) => satTema(['light', 'dark', 'auto'][e.detail.index]));
-  $('oppna-om').addEventListener('click', () => {
-    $('kontomeny').hidePopover();
-    $('om-version').textContent = `Version ${VERSION}`;
-    $('ark-om').showModal();
-  });
 
-  addEventListener('online', avatar);
-  addEventListener('offline', avatar);
+  addEventListener('online', online);
+  addEventListener('offline', online);
   // Tillbaka till appen: hämta det de andra svarat under tiden.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && lage.jag) laddaOm(); });
 }
@@ -458,10 +457,9 @@ async function start() {
     $('underrubrik').textContent = e.message;
     return;
   }
-  $('initial').textContent = lage.jag.namn.slice(0, 1).toUpperCase();
+  $('konto').setAttribute('name', lage.jag.namn);
+  $('konto').setAttribute('email', lage.jag.epost);
   profilbild();
-  $('konto-namn').textContent = lage.jag.namn;
-  $('konto-epost').textContent = lage.jag.epost;
   rita();
   await laddaOm();
 }
