@@ -16,6 +16,7 @@
  * i tidsväljaren och ett nytt antal i stegaren med change.
  */
 (() => {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   if (customElements.get('kh-dots')) return;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -432,8 +433,19 @@
         if (!this.#indicator) {
           this.#indicator = document.createElement('div');
           this.#indicator.className = 'kh-refresh__indicator';
-          this.#indicator.append(document.createElement('kh-dots'));
-          this.#indicator.firstChild.setAttribute('bouncing', '');
+          const icon = this.getAttribute('icon');
+          if (icon) {
+            // Uppdatera-ikonen ur appens icons.svg (android-ui 5.4.0); utan icon prickarna som förut.
+            const svg = document.createElementNS(SVG_NS, 'svg');
+            svg.setAttribute('aria-hidden', 'true');
+            const use = document.createElementNS(SVG_NS, 'use');
+            use.setAttribute('href', icon);
+            svg.append(use);
+            this.#indicator.append(svg);
+          } else {
+            this.#indicator.append(document.createElement('kh-dots'));
+            this.#indicator.firstChild.setAttribute('bouncing', '');
+          }
           this.prepend(this.#indicator);
         }
       }
@@ -587,12 +599,22 @@
     }
 
     #label() {
-      this.#background.textContent = this.getAttribute('label') ?? 'Radera';
+      // En svg (papperskorgen) som appen lagt i bakgrunden står kvar; texten står i en egen span.
+      let label = this.#background.querySelector(':scope > .kh-swipe__label');
+      if (!label) {
+        [...this.#background.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).forEach((node) => node.remove());
+        label = document.createElement('span');
+        label.className = 'kh-swipe__label';
+        this.#background.append(label);
+      }
+      label.textContent = this.getAttribute('label') ?? 'Radera';
     }
 
     #move(offset) {
       this.#offset = offset;
       this.style.setProperty('--kh-swipe-offset', `${offset}px`);
+      // Förbi gränsen: släpps raden nu sveps den undan (bakgrunden visar det, #134 del 2).
+      this.toggleAttribute('data-armed', -offset >= this.offsetWidth * SWIPE_THRESHOLD);
     }
   }
   customElements.define('kh-swipe', KhSwipe);
@@ -866,4 +888,37 @@
     }
   }
   customElements.define('kh-stepper', KhStepper);
+
+  /* ---------- Ikonernas rörelser (android-ui 5.4.0, #134 del 2) ---------- */
+
+
+  /** Startar om en CSS-animation på [element] genom att sätta [attribute] på nytt; tas bort när den är klar. */
+  function replay(element, attribute) {
+    element.removeAttribute(attribute);
+    void element.getBoundingClientRect();
+    element.setAttribute(attribute, '');
+    element.addEventListener('animationend', () => element.removeAttribute(attribute), { once: true });
+  }
+
+  // Klockan i en växelrad ringer när växeln slås på, inte när den slås av eller visas.
+  document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!input.matches?.('.kh-switch') || !input.checked) return;
+    const icon = input.closest('.kh-switch-row')?.querySelector('.kh-switch-row__icon');
+    if (icon) replay(icon, 'data-ring');
+  });
+
+  // Favoritstjärnan: växlar läget och ikonen, studsar när den blir favorit och meddelar kh-favorite.
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('.kh-favorite');
+    if (!button || button.disabled) return;
+    const favorite = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(favorite));
+    const use = button.querySelector('use');
+    const href = use?.getAttribute('href');
+    if (href) use.setAttribute('href', href.replace(/#star(-filled)?$/, favorite ? '#star-filled' : '#star'));
+    const svg = button.querySelector('svg');
+    if (favorite && svg) replay(svg, 'data-pop');
+    button.dispatchEvent(new CustomEvent('kh-favorite', { bubbles: true, detail: { favorite } }));
+  });
 })();

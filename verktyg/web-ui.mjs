@@ -21,6 +21,7 @@ export const FILER = [
   ['src/tokens.css', 'tokens.css'],
   ['src/kh.css', 'kh.css'],
   ['src/kh.js', 'kh.js'],
+  ['icons.svg', 'icons.svg'],
   ['LICENSE', 'LICENSE'],
 ];
 

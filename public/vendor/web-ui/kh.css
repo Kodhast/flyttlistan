@@ -281,6 +281,7 @@ kh-swipe { display: block; position: relative; overflow: hidden; border-radius: 
   display: none;
   align-items: center;
   justify-content: flex-end;
+  gap: var(--kh-space-s);
   padding-inline: var(--kh-space-l);
   border-radius: inherit;
   background-color: var(--kh-error-container);
@@ -1742,6 +1743,58 @@ kh-refresh[data-state] > .kh-refresh__indicator { visibility: visible; transitio
 kh-refresh[data-state='pulling'] > .kh-refresh__indicator { transition: none; }
 .kh-refresh__indicator > kh-dots { --kh-dots-size: 8px; }
 
+/* ---------- Ikonernas rörelser (android-ui 5.4.0, #134 del 2): Diskret, svar på något man gjort ---------- */
+
+/*
+ * Rörelsen gäller hela ikonen (<svg><use href="…icons.svg#…"/></svg>), som i Compose. Fjädringen är temats snabba
+ * (fastSpatial), tiderna Diskret. Med prefers-reduced-motion står ikonerna stilla.
+ */
+:root { --kh-motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Plusset i huvudknappen vrids till ett kryss när menyn är öppen (bara ikonen add; selektorn utan #, som annars läses som en hexfärg). */
+.kh-toolbar__action > svg:has(use[href$='add']) { transition: rotate 260ms var(--kh-motion-spring); }
+.kh-toolbar__action[aria-expanded='true'] > svg:has(use[href$='add']) { rotate: 45deg; }
+
+/*
+ * <label class="kh-row kh-switch-row"> med <span class="kh-row__leading"><svg class="kh-icon kh-switch-row__icon">…#bell</svg></span>:
+ * ikonen är i primärfärgen när växeln är på och ringer en gång när den slås på (kh.js sätter data-ring).
+ */
+.kh-switch-row:has(.kh-switch:checked) .kh-switch-row__icon { color: var(--kh-primary); }
+.kh-switch-row__icon { transform-origin: 50% 10%; transition: color 150ms ease; }
+.kh-switch-row__icon[data-ring] { animation: kh-ring 560ms ease-out; }
+@keyframes kh-ring {
+  15% { rotate: 9deg; }
+  35% { rotate: -7.2deg; }
+  55% { rotate: 4.5deg; }
+  75% { rotate: -2.25deg; }
+  100% { rotate: 0deg; }
+}
+
+/*
+ * Favoritstjärnan (FavoriteStar): <button class="kh-icon-btn kh-favorite" aria-pressed="false" aria-label="…"><svg><use
+ * href="…icons.svg#star"/></svg></button>. kh.js växlar aria-pressed och #star ↔ #star-filled och meddelar
+ * kh-favorite; blir den favorit studsar den upp en gång.
+ */
+.kh-favorite > svg[data-pop] { animation: kh-pop 320ms var(--kh-motion-spring); }
+@keyframes kh-pop { 50% { scale: 1.15; } }
+
+/* Förbi svepets gräns (data-armed, kh.js): helröd yta, och papperskorgen (en svg i bakgrunden) växer och skakar. */
+kh-swipe:not([tone='hide'])[data-armed] .kh-swipe__background { background-color: var(--kh-error); color: var(--kh-on-error); }
+.kh-swipe__background { transition: background-color 150ms ease, color 150ms ease; }
+.kh-swipe__background > svg { flex: none; inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); transition: scale 200ms var(--kh-motion-spring); }
+kh-swipe:not([tone='hide'])[data-armed] .kh-swipe__background > svg { scale: 1.12; animation: kh-shake 360ms ease-out; }
+@keyframes kh-shake {
+  25% { rotate: -7deg; }
+  55% { rotate: 7deg; }
+  80% { rotate: -2.8deg; }
+  100% { rotate: 0deg; }
+}
+
+/* Dra ned med ikonen (<kh-refresh icon="…icons.svg#refresh">): vrids med dragningen och snurrar under uppdateringen. */
+.kh-refresh__indicator > svg { inline-size: var(--kh-icon-row); block-size: var(--kh-icon-row); color: var(--kh-primary); rotate: calc(min(var(--kh-refresh-fraction, 0), 1) * 270deg); }
+kh-refresh[data-state='refreshing'] > .kh-refresh__indicator > svg { animation: kh-spin 1s linear infinite; }
+@keyframes kh-spin { from { rotate: 270deg; } to { rotate: 630deg; } }
+
 /* ---------- Djup (AppDepth): bara inom .kh-depth ---------- */
 
 /*
@@ -1961,4 +2014,6 @@ kh-refresh[data-state='pulling'] > .kh-refresh__indicator { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   :is(.kh-foldout, .kh-foldout__chevron, .kh-btn, .kh-chip, .kh-segmented > *, .kh-segmented > *::before, .kh-segmented::before, .kh-card, .kh-pill, .kh-field, .kh-field__label, .kh-toolbar__tab, .kh-toolbar__label, .kh-toolbar__action, .kh-icon-btn, kh-header, .kh-check, .kh-check::before, .kh-check::after, .kh-switch, .kh-switch::before, .kh-stepper__button) { transition: none; }
   kh-dots[bouncing] > i { animation: none; }
+  :is(.kh-toolbar__action > svg, .kh-switch-row__icon, .kh-favorite > svg, .kh-swipe__background, .kh-swipe__background > svg) { transition: none; animation: none; }
+  kh-refresh[data-state='refreshing'] > .kh-refresh__indicator > svg { animation: none; }
 }
