@@ -921,4 +921,91 @@
     if (favorite && svg) replay(svg, 'data-pop');
     button.dispatchEvent(new CustomEvent('kh-favorite', { bubbles: true, detail: { favorite } }));
   });
+
+  /* ---------- Röstknappen (VoteButton, android-ui 5.5.0, #38) ---------- */
+
+  /*
+   * <button class="kh-icon-btn kh-vote" popovertarget="m" data-vote="">…#vote-none</button> och
+   * <div class="kh-menu kh-menu--icons" id="m" popover> med tre kh-vote__choice (data-vote up/neutral/down).
+   * Knappen öppnar menyn (popovertarget); ett val sätter data-vote och ikonen, stänger och meddelar kh-vote
+   * (detail.vote, null när man trycker på den valda). Ögonen hoppar en gång när rösten blir en ny.
+   */
+  // Knappen som senast öppnade menyn: flera knappar (en lista) kan dela en meny.
+  const voteOwners = new WeakMap();
+  const voteFor = (menu) => {
+    const button = menu && (voteOwners.get(menu) ?? document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`));
+    return button?.classList.contains('kh-vote') ? button : null;
+  };
+  // Bara de tre rösterna: ett annat data-vote räknas som ingen röst och hamnar aldrig i ikonens href.
+  const VOTES = ['up', 'neutral', 'down'];
+  const voteOf = (element) => VOTES.find((vote) => vote === element.getAttribute('data-vote')) ?? null;
+  const SVG = 'http://www.w3.org/2000/svg';
+
+  // Menyn visar knappens röst när den öppnas, också när appen satt rösten själv.
+  document.addEventListener('beforetoggle', (event) => {
+    const button = event.newState === 'open' && voteFor(event.target);
+    if (!button) return;
+    for (const choice of event.target.querySelectorAll('.kh-vote__choice')) {
+      choice.setAttribute('aria-checked', String(voteOf(choice) === voteOf(button)));
+    }
+  }, true);
+
+  document.addEventListener('click', (event) => {
+    const opener = event.target.closest?.('.kh-vote[popovertarget]');
+    const target = opener && document.getElementById(opener.getAttribute('popovertarget'));
+    if (target) voteOwners.set(target, opener);
+    const choice = event.target.closest?.('.kh-vote__choice');
+    const menu = choice?.closest('.kh-menu');
+    const button = voteFor(menu);
+    if (!button || !voteOf(choice)) return;
+    const vote = voteOf(choice) === voteOf(button) ? null : voteOf(choice);
+    button.setAttribute('data-vote', vote ?? '');
+    const use = button.querySelector('use');
+    const href = use?.getAttribute('href');
+    if (href) use.setAttribute('href', href.replace(/#vote-[a-z]+$/, `#vote-${vote ?? 'none'}`));
+    for (const other of menu.querySelectorAll('.kh-vote__choice')) other.setAttribute('aria-checked', String(other === choice && vote !== null));
+    menu.hidePopover();
+    if (vote && use && !matchMedia('(prefers-reduced-motion: reduce)').matches) hopEyes(button.querySelector('svg'), use);
+    button.dispatchEvent(new CustomEvent('kh-vote', { bubbles: true, detail: { vote } }));
+  });
+
+  /**
+   * Ögonen hoppar en gång, som sidhuvudets prickar: ett lager över ikonen med munnen (nedre halvan) och varje öga
+   * (övre fjärdedelarna) för sig, som hoppar med kh-vote-hop. Appens egen <use> göms under tiden och rörs inte;
+   * lagret tas bort när det andra ögat landat.
+   */
+  function hopEyes(svg, use) {
+    svg.querySelector('.kh-vote__hop')?.remove();
+    const element = (name, attributes) => {
+      const node = document.createElementNS(SVG, name);
+      for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+      return node;
+    };
+    // Ett utsnitt av ikonen i 24-rutan: x, y, bredd och höjd.
+    const part = (x, y, w, h) => {
+      const clip = element('svg', { x, y, width: w, height: h, viewBox: `${x} ${y} ${w} ${h}` });
+      const copy = use.cloneNode(false);
+      copy.setAttribute('width', '24');
+      copy.setAttribute('height', '24');
+      clip.append(copy);
+      return clip;
+    };
+    const layer = element('svg', { class: 'kh-vote__hop', width: '100%', height: '100%', viewBox: '0 0 24 24' });
+    const eyes = [part(0, 0, 12, 12), part(12, 0, 12, 12)].map((eye) => {
+      const g = element('g', { class: 'kh-vote__eye' });
+      g.append(eye);
+      return g;
+    });
+    layer.append(part(0, 12, 24, 12), ...eyes);
+    const done = () => {
+      // Ett nytt hopp har redan ersatt lagret: det nya lagret äger data-hop.
+      if (!layer.isConnected) return;
+      layer.remove();
+      svg.removeAttribute('data-hop');
+    };
+    eyes[1].addEventListener('animationend', done, { once: true });
+    eyes[1].addEventListener('animationcancel', done, { once: true });
+    svg.setAttribute('data-hop', '');
+    svg.append(layer);
+  }
 })();

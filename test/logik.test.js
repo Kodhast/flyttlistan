@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper, mittSvar,
   nyaSaker, nyFragaText, nyKnappText, pill, radText, rostText, rubrikAttSvara, rubrikLista, tillagdaText, utfall,
-  vantarPaMig,
+  vantarPaMig, ROST, svarAvRost,
 } from '../public/logik.js';
 import { EVA, KLARA, PER, SYNLIGA as P } from './hjalp.mjs';
 
@@ -228,4 +228,25 @@ test('raden och pillen för barnets frågor, för föräldrarna och för barnet'
   // Barnet får inga röster före utfallet och ser bara att det väntar.
   assert.equal(radText(fraga(), KLARA, P), 'Du frågade Pappa och Mamma');
   assert.deepEqual(pill(fraga(), KLARA, P), { text: 'Väntar', ton: 'neutral' });
+});
+
+test('svaren som röstknappens röster och tillbaka (issue 12)', () => {
+  assert.deepEqual(ROST, { ja: 'up', kanske: 'neutral', nej: 'down' });
+  for (const [svar, rost] of Object.entries(ROST)) assert.equal(svarAvRost(rost), svar);
+  assert.equal(svarAvRost(null), null);
+  assert.equal(svarAvRost('okant'), null);
+});
+
+test('alla röster går via röstknappen: ingen segmentväljare för svar, en delad meny', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /id="sak-val"/);
+  // Arket är en modal dialog, så dess knapp har en egen meny inuti den.
+  assert.match(html, /class="kh-icon-btn kh-vote" type="button" id="sak-rost" popovertarget="rost-meny-ark"/);
+  const ark = html.slice(html.indexOf('id="ark-sak"'), html.indexOf('</dialog>', html.indexOf('id="ark-sak"')));
+  assert.ok(ark.includes('id="rost-meny-ark"'));
+  for (const id of ['rost-meny', 'rost-meny-ark']) {
+    const meny = html.slice(html.indexOf(`id="${id}"`), html.indexOf('</div>', html.indexOf(`id="${id}"`)));
+    assert.deepEqual([...meny.matchAll(/data-vote="(\w+)" aria-label="(\w+)"/g)].map((m) => [m[1], m[2]]),
+      [['up', 'Ja'], ['neutral', 'Kanske'], ['down', 'Nej']]);
+  }
 });

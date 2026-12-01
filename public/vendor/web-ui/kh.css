@@ -1778,6 +1778,68 @@ kh-refresh[data-state='pulling'] > .kh-refresh__indicator { transition: none; }
 .kh-favorite > svg[data-pop] { animation: kh-pop 320ms var(--kh-motion-spring); }
 @keyframes kh-pop { 50% { scale: 1.15; } }
 
+/*
+ * Röstknappen (VoteButton, android-ui 5.5.0, ansiktena K1): <button class="kh-icon-btn kh-vote" popovertarget="…"
+ * data-vote="" aria-label="…"><svg><use href="…icons.svg#vote-none"/></svg></button> och menyn
+ * <div class="kh-menu kh-menu--icons" popover role="menu"> med tre <button class="kh-icon-btn kh-vote__choice"
+ * role="menuitemradio" data-vote="up|neutral|down" aria-label="…">. Märket (VoteMark) för listor:
+ * <span class="kh-vote-mark" role="img" data-vote="…" aria-label="…"><svg>…</svg></span>.
+ * Utan röst (data-vote="") bara prickarna i primärfärgen; med röst ansiktet på en platta (20 av ikonens 24, hörn
+ * voteTile) i röstens behållarfärg. Färgerna sätter appen: --kh-vote-up(-container), --kh-vote-neutral(-container),
+ * --kh-vote-down(-container); standard positiv och mitten i primärtonen, negativ i feltonen.
+ */
+:is(.kh-vote, .kh-vote__choice, .kh-vote-mark) {
+  --kh-vote-face: 36px;
+  color: var(--kh-primary);
+}
+.kh-vote__choice { --kh-vote-face: 40px; }
+.kh-vote-mark { --kh-vote-face: var(--kh-icon-button); display: inline-grid; place-items: center; flex: none; vertical-align: middle; }
+:is(.kh-vote, .kh-vote__choice, .kh-vote-mark) > svg { grid-area: 1 / 1; inline-size: var(--kh-vote-face); block-size: var(--kh-vote-face); fill: currentColor; }
+:is(.kh-vote, .kh-vote__choice, .kh-vote-mark):is([data-vote='up'], [data-vote='neutral'], [data-vote='down'])::before {
+  content: '';
+  grid-area: 1 / 1;
+  inline-size: calc(var(--kh-vote-face) * 20 / 24);
+  block-size: calc(var(--kh-vote-face) * 20 / 24);
+  border-radius: var(--kh-radius-vote-tile);
+  background-color: var(--kh-vote-tile);
+}
+:is(.kh-vote, .kh-vote__choice, .kh-vote-mark)[data-vote='up'] {
+  --kh-vote-tile: var(--kh-vote-up-container, var(--kh-primary-container));
+  color: var(--kh-vote-up, var(--kh-on-primary-container));
+}
+:is(.kh-vote, .kh-vote__choice, .kh-vote-mark)[data-vote='neutral'] {
+  --kh-vote-tile: var(--kh-vote-neutral-container, var(--kh-primary-container));
+  color: var(--kh-vote-neutral, var(--kh-on-primary-container));
+}
+:is(.kh-vote, .kh-vote__choice, .kh-vote-mark)[data-vote='down'] {
+  --kh-vote-tile: var(--kh-vote-down-container, var(--kh-error-container));
+  color: var(--kh-vote-down, var(--kh-on-error-container));
+}
+/* Menyn med ikoner (AppIconMenuPopup): knapparna på en rad, 4 från kanten (med djup runt om). */
+.kh-menu--icons { min-inline-size: 0; padding: var(--kh-space-s) var(--kh-space-xs); }
+.kh-menu--icons:popover-open { flex-direction: row; }
+.kh-depth .kh-menu--icons { padding: var(--kh-space-xs); }
+/* Den valda rösten har en ring. */
+.kh-vote__choice[aria-checked='true'] { border: 2px solid var(--kh-on-surface); }
+/* Ögonens hopp (kh.js lägger lagret kh-vote__hop över appens ikon): som prickarnas båge, höjd 70 % av ögat (3,4 av 24). */
+.kh-vote > svg[data-hop] > use { visibility: hidden; }
+.kh-vote__eye { animation: kh-vote-hop 450ms linear; }
+.kh-vote__eye + .kh-vote__eye { animation-delay: 150ms; }
+@keyframes kh-vote-hop {
+  0%, 100% { translate: 0 0; }
+  8.3333% { translate: 0 -0.616px; }
+  16.6667% { translate: 0 -1.19px; }
+  25% { translate: 0 -1.683px; }
+  33.3333% { translate: 0 -2.061px; }
+  41.6667% { translate: 0 -2.299px; }
+  50% { translate: 0 -2.38px; }
+  58.3333% { translate: 0 -2.299px; }
+  66.6667% { translate: 0 -2.061px; }
+  75% { translate: 0 -1.683px; }
+  83.3333% { translate: 0 -1.19px; }
+  91.6667% { translate: 0 -0.616px; }
+}
+
 /* Förbi svepets gräns (data-armed, kh.js): helröd yta, och papperskorgen (en svg i bakgrunden) växer och skakar. */
 kh-swipe:not([tone='hide'])[data-armed] .kh-swipe__background { background-color: var(--kh-error); color: var(--kh-on-error); }
 .kh-swipe__background { transition: background-color 150ms ease, color 150ms ease; }
@@ -2014,6 +2076,6 @@ kh-refresh[data-state='refreshing'] > .kh-refresh__indicator > svg { animation: 
 @media (prefers-reduced-motion: reduce) {
   :is(.kh-foldout, .kh-foldout__chevron, .kh-btn, .kh-chip, .kh-segmented > *, .kh-segmented > *::before, .kh-segmented::before, .kh-card, .kh-pill, .kh-field, .kh-field__label, .kh-toolbar__tab, .kh-toolbar__label, .kh-toolbar__action, .kh-icon-btn, kh-header, .kh-check, .kh-check::before, .kh-check::after, .kh-switch, .kh-switch::before, .kh-stepper__button) { transition: none; }
   kh-dots[bouncing] > i { animation: none; }
-  :is(.kh-toolbar__action > svg, .kh-switch-row__icon, .kh-favorite > svg, .kh-swipe__background, .kh-swipe__background > svg) { transition: none; animation: none; }
+  :is(.kh-toolbar__action > svg, .kh-switch-row__icon, .kh-favorite > svg, .kh-swipe__background, .kh-swipe__background > svg, .kh-vote__eye) { transition: none; animation: none; }
   kh-refresh[data-state='refreshing'] > .kh-refresh__indicator > svg { animation: none; }
 }
