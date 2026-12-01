@@ -77,7 +77,7 @@ async function satSvar(sak, svar, kommentar) {
     const ny = await api('PUT', `/api/saker/${sak.id}/svar`, { svar, kommentar });
     lage.saker = lage.saker.map((s) => (s.id === ny.id ? ny : s));
     rita();
-    meddela(`Svarat ${svar} om ${sak.vad}`, {
+    meddela(svar === null ? `Svaret om ${sak.vad} är borttaget` : `Svarat ${svar} om ${sak.vad}`, {
       atgard: 'Ångra',
       gor: () => satSvar(ny, fore.svar, fore.kommentar).catch(() => {}),
     });

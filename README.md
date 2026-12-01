@@ -2,7 +2,7 @@
 
 Vad barnet får behålla när familjen flyttar. Den som lägger in en sak frågar, den andra sidan
 svarar ja, kanske eller nej: föräldrarna frågar barnet, barnet frågar föräldrarna. På barnets frågor
-röstar varje förälder för sig: lika röster avgör, olika röster ligger kvar hos föräldrarna som
+röstar varje förälder i `PERSONER` för sig (en ny förälder i listan öppnar alltså avgjorda frågor igen): lika röster avgör, olika röster ligger kvar hos föräldrarna som
 *Ni tycker olika* tills de är överens, och barnet ser bara utfallet.
 
 Adress: https://flytt.kodhast.com, bakom samma Google-inloggning (Cloudflare Access) som
@@ -71,7 +71,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
-| 0.5.0 | 2026-12-01 | Båda föräldrarna röstar på barnets frågor, var för sig. Lika röster avgör; olika röster syns som *Ni tycker olika* hos föräldrarna tills de är överens, medan barnet ser *Väntar*. Dagens svar blir en röst från den som svarade (migrering 0002). |
+| 0.5.0 | 2026-12-01 | Båda föräldrarna röstar på barnets frågor, var för sig. Lika röster avgör; olika röster syns som *Ni tycker olika* hos föräldrarna tills de är överens, medan barnet ser *Väntar*. Dagens svar blir en röst från den som svarade (migrering 0002), så redan besvarade frågor kommer tillbaka hos den andra föräldern. |
 | 0.4.0 | 2026-12-01 | Flera saker på en gång: fältet Vad? tar en sak per rad, så en inklistrad lista blir en fråga per sak. Listtecken och tomma rader tas bort, och det som redan finns i listan hoppas över. |
 | 0.3.2 | 2026-12-01 | Ikonerna kommer ur web-ui:s gemensamma uppsättning (Lucide, samma som i de andra apparna); frågornas pratbubblor är Lucides och ligger kvar i sidan. web-ui 3.4.0 → 3.6.0. |
 | 0.3.1 | 2026-12-01 | Versionen i sidhuvudet, som i de andra apparna. |

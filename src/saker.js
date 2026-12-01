@@ -19,14 +19,14 @@ function rensaText(varde, max) {
 const fel = (status, meddelande) => ({ status, data: { fel: meddelande } });
 
 /**
- * Saken som personen ser den. Barnets frågor får rösterna (`roster`), utfallet i `svar`
+ * Saken som personen ser den, med sakens egna röster (`roster`, redan bara för saken). Barnets frågor får rösterna (`roster`), utfallet i `svar`
  * och, för föräldrarna, `olika`. Barnet ser rösterna först när saken är avgjord.
  */
 export function visa(sak, roster, person, personer) {
   if (!rostas(sak)) return sak;
   const foraldrar = new Set(personer.filter((p) => p.roll === 'foralder').map((p) => p.id));
   const egna = roster
-    .filter((r) => r.sak_id === sak.id && foraldrar.has(r.person_id))
+    .filter((r) => foraldrar.has(r.person_id))
     .map(({ person_id, svar, kommentar, tid }) => ({ person_id, svar, kommentar, tid }));
   const { svar, olika } = utfall(egna, personer);
   const forelder = person.roll === 'foralder';
@@ -46,7 +46,8 @@ export async function listaSaker(db, person, personer) {
     db.prepare('SELECT * FROM sak ORDER BY skapad DESC, id').all(),
     db.prepare('SELECT * FROM rost ORDER BY tid, person_id').all(),
   ]);
-  return { status: 200, data: saker.map((s) => visa(s, roster, person, personer)) };
+  const perSak = Map.groupBy(roster, (r) => r.sak_id);
+  return { status: 200, data: saker.map((s) => visa(s, perSak.get(s.id) ?? [], person, personer)) };
 }
 
 /** En ny sak som den som lade in den ser den: barnets frågor har inga röster än. */
