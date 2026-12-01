@@ -121,6 +121,36 @@ for (const tema of ['light', 'dark']) {
     await ctx.close();
   }
 }
+// Röstknappen på riktigt (issue 12): en röst på ett annat kort än det första hamnar på
+// rätt sak, och menyn går att använda ovanför arket (som är en modal dialog).
+{
+  const { page, ctx } = await sida(browser, 'eva', 'light');
+  page.on('pageerror', (e) => fel.push(`röster: ${e.message}`));
+  const minRost = async (id) => {
+    const r = await hantera(new Request('http://localhost/api/saker'), env('eva'), {});
+    const sak = (await r.json()).find((x) => x.id === id);
+    return sak.roster.find((x) => x.person_id === 'eva')?.svar ?? null;
+  };
+  const kort = page.locator('#innehall .fragekort');
+  const sista = kort.filter({ hasText: 'Pärlplattorna' });
+  await sista.locator('.kh-vote').click();
+  await page.click('#rost-meny [data-vote="neutral"]');
+  await page.waitForTimeout(300);
+  if (await minRost('s8') !== 'kanske') fel.push('röster: rösten på Pärlplattorna hamnade inte där');
+  if (await minRost('s4') !== 'ja') fel.push('röster: Affischerna ändrades av en röst på ett annat kort');
+  await page.click('[data-flik="lista"]');
+  await page.locator('#innehall .kh-row', { hasText: 'Pärlplattorna' }).locator('.kh-row__title').click();
+  await page.waitForTimeout(300);
+  await page.click('#sak-rost');
+  await page.click('#rost-meny-ark [data-vote="down"]');
+  await page.waitForTimeout(150);
+  if (await page.getAttribute('#sak-rost', 'data-vote') !== 'down') fel.push('röster: menyn i arket svarar inte');
+  await page.click('#form-sak [type=submit]');
+  await page.waitForTimeout(300);
+  if (await minRost('s8') !== 'nej') fel.push('röster: arkets röst sparades inte');
+  await ctx.close();
+}
+
 await browser.close();
 if (fel.length) {
   console.error(fel.join('\n'));

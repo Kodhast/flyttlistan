@@ -240,8 +240,13 @@ test('svaren som röstknappens röster och tillbaka (issue 12)', () => {
 test('alla röster går via röstknappen: ingen segmentväljare för svar, en delad meny', () => {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /id="sak-val"/);
-  assert.match(html, /class="kh-icon-btn kh-vote" type="button" id="sak-rost" popovertarget="rost-meny"/);
-  const meny = html.slice(html.indexOf('id="rost-meny"'), html.indexOf('</div>', html.indexOf('id="rost-meny"')));
-  assert.deepEqual([...meny.matchAll(/data-vote="(\w+)" aria-label="(\w+)"/g)].map((m) => [m[1], m[2]]),
-    [['up', 'Ja'], ['neutral', 'Kanske'], ['down', 'Nej']]);
+  // Arket är en modal dialog, så dess knapp har en egen meny inuti den.
+  assert.match(html, /class="kh-icon-btn kh-vote" type="button" id="sak-rost" popovertarget="rost-meny-ark"/);
+  const ark = html.slice(html.indexOf('id="ark-sak"'), html.indexOf('</dialog>', html.indexOf('id="ark-sak"')));
+  assert.ok(ark.includes('id="rost-meny-ark"'));
+  for (const id of ['rost-meny', 'rost-meny-ark']) {
+    const meny = html.slice(html.indexOf(`id="${id}"`), html.indexOf('</div>', html.indexOf(`id="${id}"`)));
+    assert.deepEqual([...meny.matchAll(/data-vote="(\w+)" aria-label="(\w+)"/g)].map((m) => [m[1], m[2]]),
+      [['up', 'Ja'], ['neutral', 'Kanske'], ['down', 'Nej']]);
+  }
 });

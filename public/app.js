@@ -138,13 +138,13 @@ function visaRost(knapp, svar) {
 
 /**
  * En röstknapp för saken: öppnar den delade menyn, och ett val sparas direkt. Klicket
- * stannar i knappen, så att raden eller kortet runt den inte öppnar arket.
+ * måste bubbla upp till kh.js, som där minns vilken knapp som öppnade menyn; raden runt
+ * knappen hoppar i stället över klick som kommer från den (se rad()).
  */
 function rostKnapp(sak) {
   const mitt = mittSvar(sak, lage.jag);
   const knapp = h('button', {
     class: 'kh-icon-btn kh-vote', type: 'button', popovertarget: 'rost-meny', 'aria-label': `Ditt svar om ${sak.vad}`,
-    onClick: (e) => e.stopPropagation(),
   }, ikon(`${IKONER}#vote-none`));
   visaRost(knapp, mitt.svar);
   knapp.addEventListener('kh-vote', (e) => satSvar(sak, svarAvRost(e.detail.vote), mitt.kommentar));
@@ -193,8 +193,12 @@ function rad(sak) {
   const klass = `kh-row${sak.svar === 'nej' ? ' kh-row--inactive' : ''}`;
   // Det jag svarar på får röstknappen sist på raden (issue 12); raden är då ingen knapp själv.
   if (farSvara(lage.jag, sak)) {
-    return h('div', { class: `${klass} kh-row--clickable`, onClick: () => oppnaSak(sak) },
-      text, h('span', { class: 'kh-row__trailing' }, rostKnapp(sak)));
+    const oppna = (e) => { if (!e.target.closest('.kh-vote')) oppnaSak(sak); };
+    return h('div', {
+      class: `${klass} kh-row--clickable`, tabindex: '0', role: 'button',
+      onClick: oppna,
+      onKeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); oppnaSak(sak); } },
+    }, text, h('span', { class: 'kh-row__trailing' }, rostKnapp(sak)));
   }
   const el = h('button', { class: klass, type: 'button', onClick: () => oppnaSak(sak) },
     text, h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
