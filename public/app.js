@@ -7,7 +7,7 @@ import {
   rubrikAttSvara, rubrikLista, SVAR,
 } from './logik.js';
 
-export const VERSION = '0.3.1';
+export const VERSION = '0.3.2';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -129,15 +129,16 @@ function segment(etikett, valt, nar) {
 function tomt(titel, text) {
   return h('div', { class: 'kh-empty' },
     h('div', { class: 'kh-empty__message' },
-      h('div', { class: 'kh-empty__tile' }, ikon('i-check')),
+      h('div', { class: 'kh-empty__tile' }, ikon('vendor/web-ui/icons.svg#check')),
       h('div', { class: 'kh-empty__texts' }, h('h2', { class: 'kh-empty__title' }, titel), h('p', { class: 'kh-empty__text' }, text))));
 }
 
-function ikon(id) {
+/** En ikon ur web-ui:s icons.svg eller sidans egna symboler: `adress` är hela href. */
+function ikon(adress) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('aria-hidden', 'true');
   const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  use.setAttribute('href', `#${id}`);
+  use.setAttribute('href', adress);
   svg.append(use);
   return svg;
 }

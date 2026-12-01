@@ -21,14 +21,10 @@
 <script type="module" src="app.js"></script>
 </head>
 <body class="kh-app kh-depth">
+<!-- Ikonerna kommer ur web-ui:s icons.svg (samma Lucide-uppsättning som android-ui, issue 5).
+     Frågorna är Lucides messages-square, som uppsättningen inte har. -->
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-  <symbol id="i-fraga" viewBox="0 0 24 24"><path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z"/></symbol>
-  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></symbol>
-  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
-  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
-  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
-  <symbol id="i-logout" viewBox="0 0 24 24"><path d="m17 7-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></symbol>
+  <symbol id="i-fraga" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></g></symbol>
 </svg>
 
 <div class="kh-frame">
@@ -48,9 +44,9 @@
   <kh-toolbar class="kh-toolbar--fixed">
     <div class="kh-toolbar__tabs">
       <button class="kh-toolbar__tab" type="button" aria-selected="true" aria-label="Att svara på" data-flik="svara"><svg aria-hidden="true"><use href="#i-fraga"/></svg><span class="kh-toolbar__label">Att svara på</span><span class="kh-toolbar__badge" id="markning" hidden></span></button>
-      <button class="kh-toolbar__tab" type="button" aria-selected="false" aria-label="Hela listan" data-flik="lista"><svg aria-hidden="true"><use href="#i-lista"/></svg><span class="kh-toolbar__label">Hela listan</span></button>
+      <button class="kh-toolbar__tab" type="button" aria-selected="false" aria-label="Hela listan" data-flik="lista"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#list"/></svg><span class="kh-toolbar__label">Hela listan</span></button>
     </div>
-    <button class="kh-toolbar__action" id="ny" type="button" aria-label="Lägg till sak"><svg aria-hidden="true"><use href="#i-add"/></svg></button>
+    <button class="kh-toolbar__action" id="ny" type="button" aria-label="Lägg till sak"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#add"/></svg></button>
   </kh-toolbar>
 
   <div class="kh-menu kontomeny" id="kontomeny" popover role="menu" aria-label="Konto">
@@ -58,10 +54,10 @@
       <span class="kh-row__text"><span class="kh-row__title" id="konto-namn"></span><span class="kh-row__subtitle" id="konto-epost"></span></span>
     </div>
     <hr class="kh-divider">
-    <button class="kh-menu__item" type="button" role="menuitem" id="oppna-installningar"><svg aria-hidden="true"><use href="#i-settings"/></svg>Inställningar</button>
-    <button class="kh-menu__item" type="button" role="menuitem" id="oppna-om"><svg aria-hidden="true"><use href="#i-info"/></svg>Om Flyttlistan</button>
+    <button class="kh-menu__item" type="button" role="menuitem" id="oppna-installningar"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#settings"/></svg>Inställningar</button>
+    <button class="kh-menu__item" type="button" role="menuitem" id="oppna-om"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#info"/></svg>Om Flyttlistan</button>
     <hr class="kh-divider">
-    <a class="kh-menu__item" role="menuitem" href="/cdn-cgi/access/logout"><svg aria-hidden="true"><use href="#i-logout"/></svg>Logga ut</a>
+    <a class="kh-menu__item" role="menuitem" href="/cdn-cgi/access/logout"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#logout"/></svg>Logga ut</a>
   </div>
 
   <div class="kh-snackbar-host" id="meddelanden" aria-live="polite"></div>
