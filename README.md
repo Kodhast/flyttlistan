@@ -65,5 +65,6 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.3.0 | 2026-12-01 | Appikonen i sidhuvudet och Google-bilden i avataren (ur Access identitet, initialen tills den laddats). |
 | 0.2.0 | 2026-11-30 | Appikonen: två flyttkartonger i stapel med Kodhästs prickar, manifest och PNG-ikoner så att appen kan läggas på hemskärmen (`node verktyg/ikoner.mjs`). |
 | 0.1.0 | 2026-11-30 | Första versionen: Att svara på, Hela listan, lägga till, svara, radera. |

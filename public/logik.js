@@ -108,3 +108,20 @@ export function nyFragaText(jag, personer) {
 export function nyKnappText(jag, personer) {
   return `Fråga ${jag.roll === 'barn' ? foraldrarna(personer, jag) : barnen(personer, jag)}`;
 }
+
+/**
+ * Googles profilbild ur Access identitet (get-identity), i 192 punkter, eller null.
+ * Bara Googles profilbilder, inte andra adresser.
+ */
+export function googleBild(identitet) {
+  const adress = identitet?.oidc_fields?.picture ?? identitet?.picture;
+  if (typeof adress !== 'string') return null;
+  try {
+    const url = new URL(adress);
+    if (url.protocol !== 'https:' || !/^lh\d\.googleusercontent\.com$/.test(url.hostname)) return null;
+    url.pathname = url.pathname.replace(/=s\d+(-c)?$/, '=s192-c');
+    return url.href;
+  } catch {
+    return null;
+  }
+}

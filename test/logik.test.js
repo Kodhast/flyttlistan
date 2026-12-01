@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  attSvaraPa, farSvara, fragarText, grupper, nyFragaText, nyKnappText, pill, radText,
+  attSvaraPa, farSvara, fragarText, googleBild, grupper, nyFragaText, nyKnappText, pill, radText,
   rubrikAttSvara, rubrikLista,
 } from '../public/logik.js';
 import { EVA, KLARA, PER, SYNLIGA as P } from './hjalp.mjs';
@@ -88,4 +88,20 @@ test('manifestet pekar på ikoner som finns, och sidan länkar det med kakan', (
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">/);
   readFileSync(new URL('../public/ikoner/apple-touch-icon.png', import.meta.url));
+});
+
+test('Google-bilden tas ur Access identitet i 192 punkter, men bara Googles profilbilder', () => {
+  const bild = 'https://lh3.googleusercontent.com/a/exempel=s96-c';
+  assert.equal(googleBild({ oidc_fields: { picture: bild } }), 'https://lh3.googleusercontent.com/a/exempel=s192-c');
+  assert.equal(googleBild({ picture: bild }), 'https://lh3.googleusercontent.com/a/exempel=s192-c');
+  assert.equal(googleBild({ oidc_fields: { picture: 'https://exempel.se/bild.png' } }), null);
+  assert.equal(googleBild({ oidc_fields: { picture: 'http://lh3.googleusercontent.com/a/x' } }), null);
+  assert.equal(googleBild({ oidc_fields: { picture: 'inte en adress' } }), null);
+  assert.equal(googleBild({}), null);
+  assert.equal(googleBild(null), null);
+});
+
+test('sidhuvudet visar appikonen', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<img class="kh-header__icon" src="ikoner\/ikon-192.png" alt="">/);
 });
