@@ -33,10 +33,19 @@ await fran('klara', 'Affischerna i hallen', 'Alla tre, de ska sitta ovanför sä
 await fran('per', 'Gitarren');
 await fran('klara', 'Studsmattan');
 await fran('eva', 'Gamla cykeln');
+await fran('klara', 'Pärlplattorna');
+await fran('klara', 'Nattlampan');
 await svar('klara', 's3', 'kanske');
 await svar('klara', 's5', 'ja');
-await svar('eva', 's6', 'nej', 'Ingen plats på tomten');
 await svar('klara', 's7', 'nej');
+// Barnets frågor: en röst per förälder (issue 10) – en väntar på Per, en på Eva, en där
+// de tycker olika och en avgjord.
+await svar('eva', 's4', 'ja');
+await svar('per', 's6', 'ja');
+await svar('eva', 's6', 'nej', 'Ingen plats på tomten');
+await svar('per', 's8', 'ja');
+await svar('per', 's9', 'ja');
+await svar('eva', 's9', 'ja');
 
 async function sida(browser, som, tema) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: tema });
@@ -79,6 +88,12 @@ for (const tema of ['light', 'dark']) {
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(UT, `${som}-sak.${namn}.png`) });
     await page.keyboard.press('Escape');
+    if (som === 'per') {
+      await page.click('#innehall .kh-row:has-text("Studsmattan")');
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(UT, `${som}-sak-olika.${namn}.png`) });
+      await page.keyboard.press('Escape');
+    }
     await page.click('#ny');
     await page.fill('[name=vad]', som === 'klara' ? 'Akvariet' : 'Bokhyllan');
     await page.waitForTimeout(300);

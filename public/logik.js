@@ -14,6 +14,40 @@ export const farSvara = (person, sak) =>
 /** Barnet ser Mamma och Pappa, föräldrarna förnamnen. */
 export const visningsnamn = (person, jag) => (jag.roll === 'barn' ? person.kallas : person.namn);
 
+// ---- Röster ----------------------------------------------------------------
+// Frågor till föräldrarna avgörs av en röst per förälder (issue 10): `sak.roster` är
+// [{ person_id, svar, kommentar }], och Workern räknar fram `svar` (utfallet) och `olika`.
+
+/** Röstar föräldrarna var för sig på saken? Så är det med barnets frågor. */
+export const rostas = (sak) => sak.fraga_till === 'foraldrar';
+
+const foraldrarIds = (personer) => personer.filter((p) => p.roll === 'foralder').map((p) => p.id);
+
+/**
+ * Utfallet ur rösterna: alla föräldrar lika ger det svaret, olika ger { olika: true },
+ * och saknas någons röst väntar saken. Bara nuvarande föräldrars röster räknas.
+ */
+export function utfall(roster, personer) {
+  const ids = foraldrarIds(personer);
+  const giltiga = ids.map((id) => roster.find((r) => r.person_id === id)).filter(Boolean);
+  if (!ids.length || giltiga.length < ids.length) return { svar: null, olika: false };
+  const { svar } = giltiga[0];
+  return giltiga.every((r) => r.svar === svar) ? { svar, olika: false } : { svar: null, olika: true };
+}
+
+/** Mitt svar på saken: min röst på barnets frågor, annars sakens svar. */
+export function mittSvar(sak, jag) {
+  if (!rostas(sak)) return { svar: sak.svar, kommentar: sak.kommentar };
+  const r = (sak.roster ?? []).find((x) => x.person_id === jag.id);
+  return { svar: r?.svar ?? null, kommentar: r?.kommentar ?? null };
+}
+
+/** Rösterna med min först, sedan i personlistans ordning. */
+function ordnade(sak, jag, personer) {
+  const plats = (id) => (id === jag.id ? -1 : personer.findIndex((p) => p.id === id));
+  return [...(sak.roster ?? [])].sort((a, b) => plats(a.person_id) - plats(b.person_id));
+}
+
 const hitta = (personer, id) => personer.find((p) => p.id === id) ?? { id, namn: id, kallas: id, roll: null };
 
 const lista = (namn) => (namn.length <= 1 ? namn.join('') : `${namn.slice(0, -1).join(', ')} och ${namn.at(-1)}`);
@@ -40,11 +74,37 @@ export function fragarText(sak, jag, personer) {
   return `${visningsnamn(hitta(personer, sak.skapad_av), jag)} frågar: ${fragan(sak)}`;
 }
 
-/** Det som väntar på jag: obesvarat eller kanske, äldst först. */
+/**
+ * Det som väntar på jag, äldst först: obesvarat eller kanske, och på barnets frågor det
+ * föräldrarna tycker olika om.
+ */
 export function attSvaraPa(saker, jag) {
   return saker
-    .filter((s) => farSvara(jag, s) && (s.svar === null || s.svar === 'kanske'))
+    .filter((s) => {
+      if (!farSvara(jag, s)) return false;
+      const { svar } = mittSvar(s, jag);
+      return svar === null || svar === 'kanske' || Boolean(s.olika);
+    })
     .sort((a, b) => a.skapad.localeCompare(b.skapad) || a.id.localeCompare(b.id));
+}
+
+/** Det som räknas i flikens märkning: inte svarat alls, eller olika. */
+export const vantarPaMig = (saker, jag) =>
+  attSvaraPa(saker, jag).filter((s) => mittSvar(s, jag).svar === null || s.olika);
+
+/**
+ * Rösterna som en rad, för föräldrarna: "Eva: ja · ditt svar saknas" eller
+ * "Du: ja · Eva: nej – Ingen plats". Null när ingen röstat eller jag inte är förälder.
+ */
+export function rostText(sak, jag, personer) {
+  if (!rostas(sak) || jag.roll !== 'foralder' || !sak.roster?.length) return null;
+  const namn = (id) => (id === jag.id ? 'Du' : visningsnamn(hitta(personer, id), jag));
+  const delar = ordnade(sak, jag, personer)
+    .map((r) => `${namn(r.person_id)}: ${r.svar}${r.kommentar ? ` – ${r.kommentar}` : ''}`);
+  const saknas = foraldrarIds(personer).filter((id) => !sak.roster.some((r) => r.person_id === id));
+  if (saknas.includes(jag.id)) delar.push('ditt svar saknas');
+  else if (saknas.length) delar.push(`väntar på ${lista(saknas.map(namn))}`);
+  return delar.join(' · ');
 }
 
 const ORD = { ja: 'ja', kanske: 'kanske', nej: 'nej' };
@@ -52,7 +112,8 @@ const ORD = { ja: 'ja', kanske: 'kanske', nej: 'nej' };
 /** Grupperna i Hela listan, i den ordningen, utan tomma. */
 export function grupper(saker) {
   const g = [
-    { id: 'vantar', rubrik: 'Väntar på svar', saker: saker.filter((s) => s.svar === null) },
+    { id: 'vantar', rubrik: 'Väntar på svar', saker: saker.filter((s) => s.svar === null && !s.olika) },
+    { id: 'olika', rubrik: 'Ni tycker olika', saker: saker.filter((s) => s.olika) },
     { id: 'kanske', rubrik: 'Kanske', saker: saker.filter((s) => s.svar === 'kanske') },
     { id: 'ja', rubrik: 'Följer med', saker: saker.filter((s) => s.svar === 'ja') },
     { id: 'nej', rubrik: 'Följer inte med', saker: saker.filter((s) => s.svar === 'nej') },
@@ -63,6 +124,18 @@ export function grupper(saker) {
 /** Radens undertext i Hela listan. */
 export function radText(sak, jag, personer) {
   const namn = (id) => (id === jag.id ? 'Du' : visningsnamn(hitta(personer, id), jag));
+  if (rostas(sak) && sak.roster?.length) {
+    const roster = ordnade(sak, jag, personer);
+    if (sak.svar !== null) {
+      const kommentarer = roster.filter((r) => r.kommentar).map((r) => r.kommentar).join(' · ');
+      const svar = `${lista(roster.map((r) => namn(r.person_id)))}: ${ORD[sak.svar]}`;
+      return kommentarer ? `${svar} – ${kommentarer}` : svar;
+    }
+    if (sak.olika) return roster.map((r) => `${namn(r.person_id)}: ${ORD[r.svar]}`).join(' · ');
+    if (mittSvar(sak, jag).svar !== null) return rostText(sak, jag, personer);
+    const andra = roster.map((r) => `${namn(r.person_id)}: ${ORD[r.svar]}`).join(' · ');
+    return `${namn(sak.skapad_av)} frågar ${mottagare(sak, jag, personer)} · ${andra}`;
+  }
   if (sak.svar === null) {
     if (sak.skapad_av === jag.id) return `Du frågade ${mottagare(sak, jag, personer)}`;
     if (farSvara(jag, sak)) return `${namn(sak.skapad_av)} frågar ${mottagare(sak, jag, personer)}`;
@@ -77,6 +150,10 @@ export function pill(sak, jag, personer) {
   if (sak.svar === 'ja') return { text: 'Ja', ton: 'ja' };
   if (sak.svar === 'kanske') return { text: 'Kanske', ton: 'kanske' };
   if (sak.svar === 'nej') return { text: 'Nej', ton: 'neutral' };
+  if (sak.olika) return { text: 'Olika', ton: 'kanske' };
+  if (rostas(sak) && farSvara(jag, sak)) {
+    return mittSvar(sak, jag).svar === null ? { text: 'Till dig', ton: 'vantar' } : { text: 'Väntar', ton: 'neutral' };
+  }
   if (farSvara(jag, sak)) return { text: jag.roll === 'barn' ? 'Till dig' : 'Till er', ton: 'vantar' };
   return { text: 'Väntar', ton: 'neutral' };
 }

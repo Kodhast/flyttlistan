@@ -142,11 +142,82 @@ test('bara den sida frågan ställs till får svara, och vem som svarade sparas'
   assert.equal(svar.data.svar, 'kanske');
   assert.equal(svar.data.kommentar, 'Om det får plats');
   assert.equal(svar.data.svarad_av, 'klara');
+  assert.equal('roster' in svar.data, false);
 
   await anrop(KLARA, 'POST', '/api/saker', { vad: 'Akvariet' });
   assert.equal((await anrop(KLARA, 'PUT', '/api/saker/sak-2/svar', { svar: 'ja' })).status, 403);
-  // Vilken förälder som helst svarar för båda.
-  assert.equal((await anrop(EVA, 'PUT', '/api/saker/sak-2/svar', { svar: 'nej' })).data.svarad_av, 'eva');
+});
+
+test('barnets frågor: varje förälder röstar för sig, och lika röster avgör', async () => {
+  const ny = await anrop(KLARA, 'POST', '/api/saker', { vad: 'Akvariet' });
+  assert.deepEqual([ny.data.roster, ny.data.olika], [[], false]);
+
+  const per = await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja', kommentar: 'Gärna' });
+  assert.equal(per.status, 200);
+  assert.equal(per.data.svar, null);
+  assert.deepEqual(per.data.roster.map((r) => [r.person_id, r.svar, r.kommentar]), [['per', 'ja', 'Gärna']]);
+  // Barnet ser inga röster förrän saken är avgjord.
+  const barnet = (await anrop(KLARA, 'GET', '/api/saker')).data[0];
+  assert.deepEqual([barnet.svar, barnet.roster, barnet.olika], [null, [], false]);
+
+  const eva = await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
+  assert.deepEqual([eva.data.svar, eva.data.olika, eva.data.besvarad], ['ja', false, new Date(NU).toISOString()]);
+  assert.equal(eva.data.roster.length, 2);
+  const avgjord = (await anrop(KLARA, 'GET', '/api/saker')).data[0];
+  assert.equal(avgjord.svar, 'ja');
+  assert.deepEqual(avgjord.roster.map((r) => r.person_id).sort(), ['eva', 'per']);
+});
+
+test('barnets frågor: olika röster är olika för föräldrarna och väntar för barnet', async () => {
+  await anrop(KLARA, 'POST', '/api/saker', { vad: 'Studsmattan' });
+  await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
+  const eva = await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej', kommentar: 'Ingen plats' });
+  assert.deepEqual([eva.data.svar, eva.data.olika], [null, true]);
+  const barnet = (await anrop(KLARA, 'GET', '/api/saker')).data[0];
+  assert.deepEqual([barnet.svar, barnet.olika, barnet.roster], [null, false, []]);
+
+  // Per ändrar sig: samma rad, inte en till.
+  const andrad = await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej' });
+  assert.deepEqual([andrad.data.svar, andrad.data.olika, andrad.data.roster.length], ['nej', false, 2]);
+
+  // Ångra tar bara bort Pers egen röst.
+  const tillbaka = await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: null });
+  assert.deepEqual(tillbaka.data.roster.map((r) => [r.person_id, r.svar]), [['eva', 'nej']]);
+  assert.equal(tillbaka.data.svar, null);
+  assert.equal((await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'kanske ja' })).status, 400);
+});
+
+test('barnets frågor: bara nuvarande föräldrars röster räknas', async () => {
+  await anrop(KLARA, 'POST', '/api/saker', { vad: 'Sängen' });
+  await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
+  await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej' });
+  env.PERSONER = JSON.stringify(PERSONER.filter((p) => p.id !== 'eva'));
+  const lista = (await anrop(PER, 'GET', '/api/saker')).data[0];
+  assert.deepEqual([lista.svar, lista.olika, lista.roster.map((r) => r.person_id)], ['ja', false, ['per']]);
+});
+
+test('en raderad sak tar sina röster med sig', async () => {
+  await anrop(KLARA, 'POST', '/api/saker', { vad: 'Pärlplattorna' });
+  await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
+  assert.equal((await anrop(KLARA, 'DELETE', '/api/saker/sak-1')).status, 204);
+  assert.deepEqual((await env.DB.prepare('SELECT * FROM rost').all()).results, []);
+});
+
+test('migreringen gör dagens svar på barnets frågor till en röst', async () => {
+  const db = nyDatabas({ fore: '0002' });
+  db.exec(`INSERT INTO sak (id, vad, skapad_av, fraga_till, svar, kommentar, svarad_av, skapad, besvarad) VALUES
+    ('a', 'Akvariet', 'klara', 'foraldrar', 'nej', 'Det läcker', 'eva', '2026-11-30T10:00:00.000Z', '2026-11-30T11:00:00.000Z'),
+    ('b', 'Sängen', 'klara', 'foraldrar', NULL, NULL, NULL, '2026-11-30T10:00:00.000Z', NULL),
+    ('c', 'Gitarren', 'per', 'barn', 'ja', NULL, 'klara', '2026-11-30T10:00:00.000Z', '2026-11-30T12:00:00.000Z')`);
+  db.migrera('0002');
+  assert.deepEqual((await db.prepare('SELECT * FROM rost').all()).results,
+    [{ sak_id: 'a', person_id: 'eva', svar: 'nej', kommentar: 'Det läcker', tid: '2026-11-30T11:00:00.000Z' }]);
+  const saker = (await db.prepare('SELECT id, svar, svarad_av FROM sak ORDER BY id').all()).results;
+  assert.deepEqual(saker, [
+    { id: 'a', svar: null, svarad_av: null },
+    { id: 'b', svar: null, svarad_av: null },
+    { id: 'c', svar: 'ja', svarad_av: 'klara' },
+  ]);
 });
 
 test('ett svar kan ändras och tas tillbaka, men bara till ja, kanske eller nej', async () => {

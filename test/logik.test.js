@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper,
-  nyaSaker, nyFragaText, nyKnappText, pill, radText, rubrikAttSvara, rubrikLista, tillagdaText,
+  attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper, mittSvar,
+  nyaSaker, nyFragaText, nyKnappText, pill, radText, rostText, rubrikAttSvara, rubrikLista, tillagdaText, utfall,
+  vantarPaMig,
 } from '../public/logik.js';
 import { EVA, KLARA, PER, SYNLIGA as P } from './hjalp.mjs';
 
@@ -60,7 +61,8 @@ test('radens text och pill säger vem som frågat, vem som svarat och till vem',
   assert.equal(radText(sak({ svar: 'nej', svarad_av: 'klara' }), KLARA, P), 'Du: nej');
 
   assert.deepEqual(pill(sak(), KLARA, P), { text: 'Till dig', ton: 'vantar' });
-  assert.deepEqual(pill(franBarnet, EVA, P), { text: 'Till er', ton: 'vantar' });
+  // Barnets frågor röstar varje förälder på, så frågan är till dig (issue 10).
+  assert.deepEqual(pill(franBarnet, EVA, P), { text: 'Till dig', ton: 'vantar' });
   assert.deepEqual(pill(sak(), PER, P), { text: 'Väntar', ton: 'neutral' });
   assert.deepEqual(pill(sak({ svar: 'kanske' }), PER, P), { text: 'Kanske', ton: 'kanske' });
 });
@@ -143,4 +145,87 @@ test('texterna för flera säger hur många, vad som hoppas över och vem som f�
   assert.equal(nyKnappText(KLARA, P, 1), 'Fråga Pappa och Mamma');
   assert.equal(tillagdaText(1), '1 sak är tillagd');
   assert.equal(tillagdaText(4), '4 saker är tillagda');
+});
+
+// ---- Röster (issue 10) ----------------------------------------------------
+
+const rost = (person_id, svar, kommentar = null) => ({ person_id, svar, kommentar });
+const fraga = (falt) => sak({ skapad_av: 'klara', fraga_till: 'foraldrar', roster: [], olika: false, ...falt });
+
+test('utfallet: alla föräldrar lika avgör, olika är olika, saknas någon väntar det', () => {
+  assert.deepEqual(utfall([], P), { svar: null, olika: false });
+  assert.deepEqual(utfall([rost('per', 'ja')], P), { svar: null, olika: false });
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'ja')], P), { svar: 'ja', olika: false });
+  assert.deepEqual(utfall([rost('per', 'kanske'), rost('eva', 'kanske')], P), { svar: 'kanske', olika: false });
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'nej')], P), { svar: null, olika: true });
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'kanske')], P), { svar: null, olika: true });
+  // En röst från någon som inte är förälder räknas inte.
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('klara', 'ja'), rost('okand', 'ja')], P), { svar: null, olika: false });
+  // Tre föräldrar: alla tre behövs.
+  const tre = [...P, { id: 'bo', namn: 'Bo', kallas: 'Bo', roll: 'foralder' }];
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'ja')], tre), { svar: null, olika: false });
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'ja'), rost('bo', 'ja')], tre), { svar: 'ja', olika: false });
+});
+
+test('mitt svar är min röst på barnets frågor och sakens svar annars', () => {
+  const f = fraga({ roster: [rost('eva', 'nej', 'Ingen plats')] });
+  assert.deepEqual(mittSvar(f, EVA), { svar: 'nej', kommentar: 'Ingen plats' });
+  assert.deepEqual(mittSvar(f, PER), { svar: null, kommentar: null });
+  assert.deepEqual(mittSvar(sak({ svar: 'ja', kommentar: 'Gärna' }), KLARA), { svar: 'ja', kommentar: 'Gärna' });
+});
+
+test('Att svara på: utan min röst, med min kanske och när vi tycker olika', () => {
+  const saker = [
+    fraga({ id: 'ingen' }),
+    fraga({ id: 'eva-ja', roster: [rost('eva', 'ja')] }),
+    fraga({ id: 'per-ja', roster: [rost('per', 'ja')] }),
+    fraga({ id: 'per-kanske', roster: [rost('per', 'kanske')] }),
+    fraga({ id: 'olika', roster: [rost('per', 'ja'), rost('eva', 'nej')], olika: true }),
+    fraga({ id: 'avgjord', svar: 'ja', roster: [rost('per', 'ja'), rost('eva', 'ja')] }),
+  ];
+  assert.deepEqual(attSvaraPa(saker, PER).map((s) => s.id).sort(), ['eva-ja', 'ingen', 'olika', 'per-kanske']);
+  assert.deepEqual(vantarPaMig(saker, PER).map((s) => s.id).sort(), ['eva-ja', 'ingen', 'olika']);
+  assert.deepEqual(attSvaraPa(saker, EVA).map((s) => s.id).sort(), ['ingen', 'olika', 'per-ja', 'per-kanske']);
+  assert.deepEqual(attSvaraPa(saker, KLARA), []);
+});
+
+test('Hela listan har Ni tycker olika mellan Väntar och Kanske', () => {
+  const g = grupper([fraga({ id: 'x', olika: true }), fraga({ id: 'y' }), sak({ id: 'z', svar: 'kanske' })]);
+  assert.deepEqual(g.map((x) => [x.rubrik, x.saker.map((s) => s.id)]), [['Väntar på svar', ['y']], ['Ni tycker olika', ['x']], ['Kanske', ['z']]]);
+});
+
+test('rösterna som text: vad den andre röstat, vem som väntas och olika', () => {
+  assert.equal(rostText(fraga(), PER, P), null);
+  assert.equal(rostText(fraga({ roster: [rost('eva', 'ja')] }), PER, P), 'Eva: ja · ditt svar saknas');
+  assert.equal(rostText(fraga({ roster: [rost('per', 'ja')] }), PER, P), 'Du: ja · väntar på Eva');
+  const olika = fraga({ roster: [rost('eva', 'nej', 'Ingen plats på tomten'), rost('per', 'ja')], olika: true });
+  assert.equal(rostText(olika, PER, P), 'Du: ja · Eva: nej – Ingen plats på tomten');
+  assert.equal(rostText(olika, KLARA, P), null);
+  assert.equal(rostText(sak({ svar: 'ja', svarad_av: 'klara' }), PER, P), null);
+});
+
+test('raden och pillen för barnets frågor, för föräldrarna och för barnet', () => {
+  const ingen = fraga();
+  assert.equal(radText(ingen, PER, P), 'Klara frågar er');
+  assert.deepEqual(pill(ingen, PER, P), { text: 'Till dig', ton: 'vantar' });
+
+  const evaJa = fraga({ roster: [rost('eva', 'ja')] });
+  assert.equal(radText(evaJa, PER, P), 'Klara frågar er · Eva: ja');
+  assert.deepEqual(pill(evaJa, PER, P), { text: 'Till dig', ton: 'vantar' });
+  assert.equal(radText(evaJa, EVA, P), 'Du: ja · väntar på Per');
+  assert.deepEqual(pill(evaJa, EVA, P), { text: 'Väntar', ton: 'neutral' });
+
+  const olika = fraga({ roster: [rost('per', 'ja'), rost('eva', 'nej', 'Ingen plats')], olika: true });
+  assert.equal(radText(olika, PER, P), 'Du: ja · Eva: nej');
+  assert.equal(radText(olika, EVA, P), 'Du: nej · Per: ja');
+  assert.deepEqual(pill(olika, PER, P), { text: 'Olika', ton: 'kanske' });
+
+  const avgjord = fraga({ svar: 'nej', roster: [rost('eva', 'nej', 'Ingen plats'), rost('per', 'nej')] });
+  assert.equal(radText(avgjord, PER, P), 'Du och Eva: nej – Ingen plats');
+  assert.equal(radText(avgjord, KLARA, P), 'Pappa och Mamma: nej – Ingen plats');
+  assert.deepEqual(pill(avgjord, KLARA, P), { text: 'Nej', ton: 'neutral' });
+
+  // Barnet får inga röster före utfallet och ser bara att det väntar.
+  assert.equal(radText(fraga(), KLARA, P), 'Du frågade Pappa och Mamma');
+  assert.deepEqual(pill(fraga(), KLARA, P), { text: 'Väntar', ton: 'neutral' });
 });

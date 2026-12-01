@@ -188,9 +188,11 @@
 .lista { display: flex; flex-direction: column; gap: var(--kh-space-s); }
 .grupprubrik { margin: var(--kh-space-s) var(--kh-space-xs) 0; }
 .fragekort { display: flex; flex-direction: column; gap: var(--kh-space-m); }
-.fragekort__huvud { display: flex; flex-direction: column; gap: 2px; text-align: start; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.fragekort__topp { display: flex; align-items: flex-start; gap: var(--kh-space-m); }
+.fragekort__huvud { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: start; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
 .fragekort__text, .ark-text { margin: 0; white-space: pre-line; }
 .ark-form { display: flex; flex-direction: column; gap: var(--kh-space-m); }
 #sak-svara { display: flex; flex-direction: column; gap: var(--kh-space-m); }
 #sak-svaret { margin: 0; }
+.sak-roster { display: flex; flex-direction: column; gap: var(--kh-space-xs); }
 .kontorad { pointer-events: none; }
