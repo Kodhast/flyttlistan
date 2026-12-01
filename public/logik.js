@@ -259,3 +259,9 @@ export function googleBild(identitet) {
     return null;
   }
 }
+
+/** Vyerna bredvid listan, med adressen (hashen) som öppnar dem. */
+export const UNDERVYER = { '#installningar': 'installningar', '#om': 'om' };
+
+/** Vilken undervy en hash öppnar (`installningar` eller `om`), annars null: listan. */
+export const undervyFranHash = (hash) => UNDERVYER[hash] ?? null;

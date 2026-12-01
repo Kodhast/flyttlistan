@@ -1,0 +1,110 @@
+// Inställningar och Om som vyer, prövade i en riktig Chrome (Playwright). Playwright är inget
+// beroende i repot (som skarmdumpar.mjs): finns det eller webbläsaren inte hoppas proven över,
+// bland annat i CI.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TYPER = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' };
+const JAG = { id: 'klara', namn: 'Klara', kallas: 'Klara', roll: 'barn', epost: 'klara@exempel.se' };
+const PERSONER = [{ id: 'per', namn: 'Per', kallas: 'Pappa', roll: 'foralder' }, { id: 'klara', namn: 'Klara', kallas: 'Klara', roll: 'barn' }];
+
+let browser = null;
+try {
+  const { chromium } = createRequire(import.meta.url)('playwright');
+  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+} catch { /* ingen Playwright eller ingen webbläsare */ }
+const hoppa = browser ? false : 'Playwright eller Chrome saknas';
+
+/** Sidan med påhittade svar från API:et, öppnad på `adress`. */
+async function oppna(adress) {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 800 } });
+  const page = await ctx.newPage();
+  const fel = [];
+  page.on('pageerror', (e) => fel.push(e.message));
+  await page.route('http://localhost/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/jag') return route.fulfill({ json: { jag: JAG, personer: PERSONER } });
+    if (url.pathname === '/api/saker') return route.fulfill({ json: [] });
+    const fil = path.join(ROT, 'public', url.pathname === '/' ? 'index.html' : url.pathname);
+    try {
+      return await route.fulfill({ body: await readFile(fil), contentType: TYPER[path.extname(fil)] ?? 'application/octet-stream' });
+    } catch {
+      return route.fulfill({ status: 404, body: '' });
+    }
+  });
+  await page.goto(adress);
+  await page.waitForSelector('#innehall > *', { state: 'attached' });
+  return { page, ctx, fel };
+}
+
+const synlig = (page, id) => page.evaluate((i) => !document.getElementById(i).hidden, id);
+const meny = async (page, rad) => {
+  await page.click('#konto');
+  await page.click(`kh-account-menu [role=menuitem]:has-text("${rad}")`);
+};
+
+test('menyraden Inställningar öppnar vyn, tillbakapilen och bakåt ger listan', { skip: hoppa }, async () => {
+  const { page, ctx, fel } = await oppna('http://localhost/');
+  await meny(page, 'Inställningar');
+  await page.waitForSelector('#vy-installningar:not([hidden])');
+  assert.equal(page.url(), 'http://localhost/#installningar');
+  assert.equal(await synlig(page, 'innehall'), false);
+  assert.equal(await synlig(page, 'verktygsrad'), false);
+  assert.equal(await page.evaluate(() => document.querySelector('#tema-val [aria-checked=true]').value), 'auto');
+  await page.click('#vy-installningar [data-tillbaka]');
+  await page.waitForSelector('#innehall:not([hidden])');
+  assert.equal(await synlig(page, 'vy-installningar'), false);
+  assert.equal(page.url(), 'http://localhost/');
+  // Webbläsarens (och Androids) bakåt.
+  await meny(page, 'Inställningar');
+  await page.waitForSelector('#vy-installningar:not([hidden])');
+  await page.goBack();
+  await page.waitForSelector('#innehall:not([hidden])');
+  assert.equal(await synlig(page, 'vy-installningar'), false);
+  assert.deepEqual(fel, []);
+  await ctx.close();
+});
+
+test('menyraden Om öppnar vyn med versionen, och tillbaka ger listan', { skip: hoppa }, async () => {
+  const { page, ctx } = await oppna('http://localhost/');
+  await meny(page, 'Om Flyttlistan');
+  await page.waitForSelector('#vy-om:not([hidden])');
+  assert.equal(page.url(), 'http://localhost/#om');
+  assert.match(await page.textContent('#om-version'), /^Version \d+\.\d+\.\d+$/);
+  await page.click('#vy-om [data-tillbaka]');
+  await page.waitForSelector('#innehall:not([hidden])');
+  assert.equal(await synlig(page, 'vy-om'), false);
+  await ctx.close();
+});
+
+test('en direktladdad hash visar vyn, och tillbaka ger listan utan att lämna appen', { skip: hoppa }, async () => {
+  for (const [hash, vy] of [['#om', 'vy-om'], ['#installningar', 'vy-installningar']]) {
+    const { page, ctx } = await oppna(`http://localhost/${hash}`);
+    assert.equal(await synlig(page, vy), true, hash);
+    assert.equal(await synlig(page, 'innehall'), false, hash);
+    await page.click(`#${vy} [data-tillbaka]`);
+    await page.waitForSelector('#innehall:not([hidden])');
+    assert.equal(await synlig(page, vy), false, hash);
+    assert.equal(page.url(), 'http://localhost/');
+    await ctx.close();
+  }
+  const { page, ctx } = await oppna('http://localhost/#okand');
+  assert.equal(await synlig(page, 'innehall'), true);
+  await ctx.close();
+});
+
+test('raden Ny version X finns i Om-vyn (kh-update)', { skip: hoppa }, async () => {
+  const { page, ctx } = await oppna('http://localhost/#om');
+  await page.evaluate(() => document.getElementById('konto').dispatchEvent(new CustomEvent('kh-update', { detail: { version: '9.9.9' } })));
+  assert.equal(await page.textContent('#om-ny-text'), 'Ny version 9.9.9 finns');
+  assert.equal(await synlig(page, 'om-ny'), true);
+  await ctx.close();
+});
+
+test.after(() => browser?.close());

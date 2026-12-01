@@ -5,10 +5,10 @@
 import {
   attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragan, fragarText, googleBild, grupper,
   mittSvar, nyaSaker, nyFragaText, nyKnappText, pill, radText, ROST, rostas, rostText, rubrikAttSvara, rubrikLista, svarAvRost,
-  tillagdaText, vantarPaMig, visningsnamn,
+  tillagdaText, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.7.0';
+export const VERSION = '0.7.1';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -363,6 +363,41 @@ function satTema(t) {
   else document.documentElement.dataset.theme = t;
 }
 
+// ---- Undervyer ------------------------------------------------------------
+
+const LISTA_DELAR = ['huvud', 'innehall', 'verktygsrad'];
+const TITLAR = { installningar: 'Inställningar', om: 'Om Flyttlistan' };
+let viaMenyn = false;
+let listansRullning = 0;
+
+/** Visar vyn som hashen säger: Inställningar, Om eller listan (också vid direktladdning). */
+function visaVy() {
+  const vy = undervyFranHash(location.hash);
+  if (vy && $(`vy-${vy}`).hidden) listansRullning = window.scrollY;
+  const tillListan = !vy && LISTA_DELAR.some((id) => $(id).hidden);
+  for (const id of LISTA_DELAR) $(id).hidden = Boolean(vy);
+  for (const namn of Object.keys(TITLAR)) $(`vy-${namn}`).hidden = namn !== vy;
+  if (vy === 'installningar') {
+    const t = tema();
+    for (const b of $('tema-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === t));
+  }
+  document.title = vy ? `${TITLAR[vy]} – Flyttlistan` : 'Flyttlistan';
+  if (!vy) viaMenyn = false;
+  window.scrollTo({ top: vy ? 0 : tillListan ? listansRullning : window.scrollY });
+}
+
+function oppnaUndervy(hash) {
+  viaMenyn = true;
+  location.hash = hash;
+}
+
+/** Tillbaka till listan: ett steg bakåt när vyn öppnades härifrån, annars byter vi adress på plats. */
+function tillbaka() {
+  if (viaMenyn) { history.back(); return; }
+  history.replaceState(null, '', location.pathname + location.search);
+  visaVy();
+}
+
 function koppla() {
   for (const flik of document.querySelectorAll('[data-flik]')) {
     flik.addEventListener('click', () => {
@@ -372,7 +407,7 @@ function koppla() {
     });
   }
   $('ny').addEventListener('click', oppnaNy);
-  for (const id of ['ark-ny', 'ark-sak', 'ark-installningar', 'ark-om', 'dialog-radera']) stangVidSlojan($(id));
+  for (const id of ['ark-ny', 'ark-sak', 'dialog-radera']) stangVidSlojan($(id));
 
   $('form-ny').elements.vad.addEventListener('input', nyLage);
   $('form-ny').addEventListener('submit', async (e) => {
@@ -420,17 +455,14 @@ function koppla() {
   $('radera-avbryt').addEventListener('click', () => $('dialog-radera').close());
   $('radera-ja').addEventListener('click', radera);
 
+  // Raderna med › öppnar en egen vy; hashen gör att bakåt går tillbaka till listan.
   $('konto').addEventListener('kh-account', (e) => {
-    if (e.detail.action === 'settings') {
-      const t = tema();
-      for (const b of $('tema-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === t));
-      $('ark-installningar').showModal();
-    } else if (e.detail.action === 'about') {
-      $('om-version').textContent = `Version ${VERSION}`;
-      $('ark-om').showModal();
-    }
+    if (e.detail.action === 'settings') oppnaUndervy('#installningar');
+    else if (e.detail.action === 'about') oppnaUndervy('#om');
   });
-  // En nyare version finns (kontomenyn frågar version.json): snackbar och rad i Om-arket.
+  for (const knapp of document.querySelectorAll('[data-tillbaka]')) knapp.addEventListener('click', tillbaka);
+  addEventListener('hashchange', visaVy);
+  // En nyare version finns (kontomenyn frågar version.json): snackbar och rad i Om-vyn.
   $('konto').addEventListener('kh-update', (e) => {
     $('om-ny-text').textContent = `Ny version ${e.detail.version} finns`;
     $('om-ny').hidden = false;
@@ -447,7 +479,9 @@ function koppla() {
 
 async function start() {
   $('version').textContent = VERSION;
+  $('om-version').textContent = `Version ${VERSION}`;
   koppla();
+  visaVy();
   try {
     const { jag, personer } = await api('GET', '/api/jag');
     lage.jag = jag;

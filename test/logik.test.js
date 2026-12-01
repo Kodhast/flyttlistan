@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper, mittSvar,
   nyaSaker, nyFragaText, nyKnappText, pill, radText, rostText, rubrikAttSvara, rubrikLista, tillagdaText, utfall,
-  vantarPaMig, ROST, svarAvRost,
+  vantarPaMig, ROST, svarAvRost, undervyFranHash,
 } from '../public/logik.js';
 import { EVA, KLARA, PER, SYNLIGA as P } from './hjalp.mjs';
 
@@ -261,9 +261,9 @@ test('kontomenyn är kh-account-menu i sidhuvudet, med appens namn, utloggning o
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   const paket = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  const huvud = html.slice(html.indexOf('<kh-header>'), html.indexOf('</kh-header>'));
+  const huvud = html.slice(html.indexOf('<kh-header '), html.indexOf('</kh-header>'));
   assert.match(huvud, /<div class="kh-header__trailing">\s*<kh-account-menu id="konto" app="Flyttlistan" sign-out-href="\/cdn-cgi\/access\/logout" version="\d+\.\d+\.\d+" version-url="version.json"><\/kh-account-menu>/);
-  // Inställningar och Om är knappar (inga href) som öppnar arken via kh-account.
+  // Inställningar och Om är knappar (inga href) som öppnar vyerna via kh-account.
   assert.doesNotMatch(huvud, /settings-href|about-href/);
   // Menyn frågar när den kopplas in, så versionen står i sidan och ska vara den som körs.
   assert.match(huvud, new RegExp(`version="${paket.version.replaceAll('.', '\\.')}"`));
@@ -271,10 +271,39 @@ test('kontomenyn är kh-account-menu i sidhuvudet, med appens namn, utloggning o
   assert.match(app, /addEventListener\('kh-update'/);
 });
 
-test('en ny version ger snackbaren "Ny version X finns" med Ladda om, och raden i Om-arket', () => {
+test('en ny version ger snackbaren "Ny version X finns" med Ladda om, och raden i Om-vyn', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(app, /meddela\(`Ny version \$\{e\.detail\.version\} finns`, \{ atgard: 'Ladda om'/);
   assert.match(app, /textContent = `Ny version \$\{e\.detail\.version\} finns`/);
   assert.match(html, /id="om-ladda-om" type="button">Ladda om</);
+});
+
+test('hashen #installningar och #om öppnar sin vy, allt annat listan', () => {
+  assert.equal(undervyFranHash('#installningar'), 'installningar');
+  assert.equal(undervyFranHash('#om'), 'om');
+  for (const hash of ['', '#', '#annat', '#OM', '#om/x', undefined]) assert.equal(undervyFranHash(hash), null);
+});
+
+test('Inställningar och Om är vyer med toppraden och tillbakapilen, inte ark', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /ark-installningar|ark-om/);
+  assert.doesNotMatch(app, /ark-installningar|ark-om/);
+  for (const [id, rubrik] of [['vy-installningar', 'Inställningar'], ['vy-om', 'Om Flyttlistan']]) {
+    const vy = html.slice(html.indexOf(`id="${id}"`), html.indexOf('</section>', html.indexOf(`id="${id}"`)));
+    assert.match(vy, /<header class="kh-topbar">\s*<button class="kh-icon-btn kh-icon-btn--tonal" type="button" data-tillbaka aria-label="Tillbaka">/);
+    assert.match(vy, new RegExp(`<h1 class="kh-topbar__title"[^>]*><kh-dots></kh-dots><span>${rubrik}</span></h1>`));
+    assert.match(html.slice(html.indexOf(`id="${id}"`) - 10, html.indexOf(`id="${id}"`) + 40), /hidden/);
+  }
+  // Innehållet är det som låg i arken, med raden för en ny version.
+  for (const id of ['tema-val', 'om-version', 'om-ny', 'om-ny-text', 'om-ladda-om']) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('kontomenyn öppnar vyerna via hashen, och bakåt (hashchange) går tillbaka till listan', () => {
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /action === 'settings'\) oppnaUndervy\('#installningar'\)/);
+  assert.match(app, /action === 'about'\) oppnaUndervy\('#om'\)/);
+  assert.match(app, /addEventListener\('hashchange', visaVy\)/);
+  assert.match(app, /koppla\(\);\n\s*visaVy\(\);/);
 });
