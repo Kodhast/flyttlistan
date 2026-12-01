@@ -4,12 +4,22 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 
-export function nyDatabas() {
-  const db = new DatabaseSync(':memory:');
-  const katalog = new URL('../migrations/', import.meta.url);
-  for (const fil of readdirSync(katalog).filter((f) => f.endsWith('.sql')).sort()) {
-    db.exec(readFileSync(new URL(fil, katalog), 'utf8'));
+const KATALOG = new URL('../migrations/', import.meta.url);
+const MIGRERINGAR = readdirSync(KATALOG).filter((f) => f.endsWith('.sql')).sort();
+
+/** Kör migreringarna vars namn börjar före `fore` (alla utan), som D1 gör i ordning. */
+export function migrera(db, { fran, fore } = {}) {
+  for (const fil of MIGRERINGAR) {
+    if (fran && fil < fran) continue;
+    if (fore && fil >= fore) continue;
+    db.exec(readFileSync(new URL(fil, KATALOG), 'utf8'));
   }
+}
+
+/** En databas i minnet; `fore` stannar före en migrering, och `exec` kör rå SQL. */
+export function nyDatabas({ fore } = {}) {
+  const db = new DatabaseSync(':memory:');
+  migrera(db, { fore });
   const fraga = (sql, varden = []) => ({
     bind: (...v) => fraga(sql, v),
     all: async () => ({ results: db.prepare(sql).all(...varden).map((r) => ({ ...r })) }),
@@ -35,7 +45,12 @@ export function nyDatabas() {
       throw e;
     }
   };
-  return { prepare: (sql) => fraga(sql), batch };
+  return {
+    prepare: (sql) => fraga(sql),
+    batch,
+    exec: (sql) => db.exec(sql),
+    migrera: (fran) => migrera(db, { fran }),
+  };
 }
 
 export const PERSONER = [

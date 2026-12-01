@@ -74,7 +74,7 @@ export async function hantera(request, env, beroenden = {}) {
     return json(200, { jag: { ...offentlig(person), epost: person.epost }, personer: personer.map(offentlig) });
   }
   if (vag === '/api/saker' && metod === 'GET') {
-    const r = await listaSaker(db);
+    const r = await listaSaker(db, person, personer);
     return json(r.status, r.data);
   }
   if (vag === '/api/saker' && metod === 'POST') {
@@ -90,7 +90,7 @@ export async function hantera(request, env, beroenden = {}) {
   if (svarVag && metod === 'PUT') {
     const kropp = await lasJson(request);
     if (kropp === undefined) return json(415, { fel: 'Skicka JSON.' });
-    const r = await svara(db, person, svarVag[1], kropp, { nu });
+    const r = await svara(db, person, personer, svarVag[1], kropp, { nu });
     return json(r.status, r.data);
   }
   const sakVag = vag.match(/^\/api\/saker\/([\w-]{1,64})$/);

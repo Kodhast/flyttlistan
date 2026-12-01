@@ -4,10 +4,11 @@
 
 import {
   attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragan, fragarText, googleBild, grupper,
-  nyaSaker, nyFragaText, nyKnappText, pill, radText, rubrikAttSvara, rubrikLista, SVAR, tillagdaText,
+  mittSvar, nyaSaker, nyFragaText, nyKnappText, pill, radText, rostas, rostText, rubrikAttSvara, rubrikLista, SVAR,
+  tillagdaText, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -71,7 +72,7 @@ function meddela(text, { atgard, gor } = {}) {
 // ---- Att ändra ------------------------------------------------------------
 
 async function satSvar(sak, svar, kommentar) {
-  const fore = { svar: sak.svar, kommentar: sak.kommentar };
+  const fore = mittSvar(sak, lage.jag);
   try {
     const ny = await api('PUT', `/api/saker/${sak.id}/svar`, { svar, kommentar });
     lage.saker = lage.saker.map((s) => (s.id === ny.id ? ny : s));
@@ -154,12 +155,19 @@ function ikon(adress) {
 function vyAttSvara() {
   const saker = attSvaraPa(lage.saker, lage.jag);
   if (!saker.length) return [tomt('Inget att svara på', 'När någon frågar om en sak syns den här.')];
-  return saker.map((sak) => h('article', { class: 'kh-card fragekort' },
-    h('button', { class: 'fragekort__huvud', type: 'button', 'aria-label': `${sak.vad}, öppna`, onClick: () => oppnaSak(sak) },
-      h('span', { class: 'kh-text-item-title' }, sak.vad),
-      h('span', { class: 'kh-text-item-subtitle' }, fragarText(sak, lage.jag, lage.personer))),
-    sak.text ? h('p', { class: 'kh-text-body fragekort__text' }, sak.text) : null,
-    segment(`Svar om ${sak.vad}`, sak.svar, (svar) => satSvar(sak, svar, sak.kommentar))));
+  return saker.map((sak) => {
+    const mitt = mittSvar(sak, lage.jag);
+    const roster = rostText(sak, lage.jag, lage.personer);
+    return h('article', { class: 'kh-card fragekort' },
+      h('div', { class: 'fragekort__topp' },
+        h('button', { class: 'fragekort__huvud', type: 'button', 'aria-label': `${sak.vad}, öppna`, onClick: () => oppnaSak(sak) },
+          h('span', { class: 'kh-text-item-title' }, sak.vad),
+          h('span', { class: 'kh-text-item-subtitle' }, fragarText(sak, lage.jag, lage.personer))),
+        sak.olika ? h('span', { class: 'kh-pill ton-kanske' }, 'Ni tycker olika') : null),
+      sak.text ? h('p', { class: 'kh-text-body fragekort__text' }, sak.text) : null,
+      roster ? h('p', { class: 'kh-text-item-subtitle fragekort__text' }, roster) : null,
+      segment(`Svar om ${sak.vad}`, mitt.svar, (svar) => satSvar(sak, svar, mitt.kommentar)));
+  });
 }
 
 function rad(sak) {
@@ -189,7 +197,7 @@ function vyLista() {
 function rita() {
   if (!lage.jag) return;
   const svara = lage.flik === 'svara';
-  const vantar = attSvaraPa(lage.saker, lage.jag).filter((s) => s.svar === null).length;
+  const vantar = vantarPaMig(lage.saker, lage.jag).length;
   $('rubrik').textContent = svara ? 'Att svara på' : 'Hela listan';
   $('underrubrik').textContent = !lage.laddad ? ' '
     : svara ? rubrikAttSvara(attSvaraPa(lage.saker, lage.jag).length, lage.jag, lage.personer) : rubrikLista(lage.saker);
@@ -256,6 +264,22 @@ function fyllSak(sak) {
   $('sak-text').textContent = sak.text ?? '';
   $('sak-text').hidden = !sak.text;
   const svarar = farSvara(jag, sak);
+  const roster = svarar && rostas(sak);
+  $('sak-roster').hidden = !roster;
+  $('sak-ditt').hidden = !roster;
+  if (roster) {
+    $('roster-rubrik').textContent = sak.olika ? 'SVAREN · NI TYCKER OLIKA' : 'SVAREN';
+    $('roster-rader').replaceChildren(...personer.filter((p) => p.roll === 'foralder').map((p) => {
+      const r = sak.roster.find((x) => x.person_id === p.id);
+      const ton = { ja: 'ja', kanske: 'kanske', nej: 'neutral' }[r?.svar] ?? 'neutral';
+      return h('div', { class: 'kh-row' },
+        h('span', { class: 'kh-row__text' },
+          h('span', { class: 'kh-row__title' }, p.id === jag.id ? 'Du' : visningsnamn(p, jag)),
+          r?.kommentar ? h('span', { class: 'kh-row__subtitle' }, r.kommentar) : null),
+        h('span', { class: 'kh-row__trailing' },
+          h('span', { class: `kh-pill ton-${ton}` }, r ? r.svar[0].toUpperCase() + r.svar.slice(1) : 'Inte svarat')));
+    }));
+  }
   $('sak-svara').hidden = !svarar;
   $('sak-svaret').hidden = svarar;
   if (!svarar) $('sak-svaret').textContent = sak.svar === null ? 'Inget svar än.' : radText(sak, jag, personer);
@@ -266,9 +290,10 @@ function fyllSak(sak) {
 
 function oppnaSak(sak) {
   lage.oppen = sak.id;
-  valtSvar = sak.svar;
-  for (const b of $('sak-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === sak.svar));
-  $('form-sak').elements.kommentar.value = sak.kommentar ?? '';
+  const mitt = mittSvar(sak, lage.jag);
+  valtSvar = mitt.svar;
+  for (const b of $('sak-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === mitt.svar));
+  $('form-sak').elements.kommentar.value = mitt.kommentar ?? '';
   fyllSak(sak);
   $('ark-sak').showModal();
 }

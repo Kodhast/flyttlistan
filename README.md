@@ -1,7 +1,9 @@
 # Flyttlistan
 
 Vad barnet får behålla när familjen flyttar. Den som lägger in en sak frågar, den andra sidan
-svarar ja, kanske eller nej: föräldrarna frågar barnet, barnet frågar föräldrarna.
+svarar ja, kanske eller nej: föräldrarna frågar barnet, barnet frågar föräldrarna. På barnets frågor
+röstar varje förälder för sig: lika röster avgör, olika röster ligger kvar hos föräldrarna som
+*Ni tycker olika* tills de är överens, och barnet ser bara utfallet.
 
 Adress: https://flytt.kodhast.com, bakom samma Google-inloggning (Cloudflare Access) som
 kodhast.com. Bara Chrome, telefonen först.
@@ -11,7 +13,8 @@ kodhast.com. Bara Chrome, telefonen först.
 Så enkelt som möjligt:
 
 - **En Cloudflare Worker** (`src/`) som serverar `public/` och ett litet JSON-API under `/api/`.
-- **En D1-databas** med en tabell, `sak` (`migrations/`).
+- **En D1-databas** med två tabeller (`migrations/`): `sak`, och `rost` med en röst per förälder och
+  sak på barnets frågor. Utfallet räknas fram ur rösterna (`utfall` i `public/logik.js`).
 - **Sidan** (`public/`) är vanlig JavaScript utan ramverk och utan byggsteg. Utseendet kommer från
   [web-ui](https://github.com/Kodhast/web-ui) som låst kopia i `public/vendor/web-ui/`
   (byts med `npm run web-ui -- v3.4.0`) och appens tema i `public/tema.css` (plommon, Outfit).
@@ -23,10 +26,10 @@ Så enkelt som möjligt:
 | API | Vem |
 |---|---|
 | `GET /api/jag` | personen själv och de andra (utan e-post) |
-| `GET /api/saker` | alla |
+| `GET /api/saker` | alla; barnets frågor med rösterna (`roster`), utfallet i `svar` och för föräldrarna `olika` – barnet får rösterna först när saken är avgjord |
 | `POST /api/saker` `{ vad, text }` | alla; frågan går till den andra sidan |
 | `POST /api/saker` `{ saker: ["…", …] }` | alla; högst 100 på en gång, allt eller inget, det som redan finns hoppas över |
-| `PUT /api/saker/:id/svar` `{ svar, kommentar }` | den sida frågan ställs till |
+| `PUT /api/saker/:id/svar` `{ svar, kommentar }` | den sida frågan ställs till; på barnets frågor är det den egna rösten (`svar: null` tar bort den) |
 | `DELETE /api/saker/:id` | den som lade in saken |
 
 ## Kommandon
@@ -68,6 +71,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.5.0 | 2026-12-01 | Båda föräldrarna röstar på barnets frågor, var för sig. Lika röster avgör; olika röster syns som *Ni tycker olika* hos föräldrarna tills de är överens, medan barnet ser *Väntar*. Dagens svar blir en röst från den som svarade (migrering 0002). |
 | 0.4.0 | 2026-12-01 | Flera saker på en gång: fältet Vad? tar en sak per rad, så en inklistrad lista blir en fråga per sak. Listtecken och tomma rader tas bort, och det som redan finns i listan hoppas över. |
 | 0.3.2 | 2026-12-01 | Ikonerna kommer ur web-ui:s gemensamma uppsättning (Lucide, samma som i de andra apparna); frågornas pratbubblor är Lucides och ligger kvar i sidan. web-ui 3.4.0 → 3.6.0. |
 | 0.3.1 | 2026-12-01 | Versionen i sidhuvudet, som i de andra apparna. |

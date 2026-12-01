@@ -84,7 +84,13 @@
     <h2 class="kh-sheet__title" id="sak-rubrik"></h2>
     <p class="kh-sheet__subtitle" id="sak-fraga"></p>
     <p class="kh-text-body ark-text" id="sak-text"></p>
+    <!-- Barnets frågor: varje förälders röst (issue 10). -->
+    <div class="sak-roster" id="sak-roster" hidden>
+      <span class="kh-text-caption" id="roster-rubrik">SVAREN</span>
+      <div id="roster-rader"></div>
+    </div>
     <div id="sak-svara">
+      <span class="kh-text-caption" id="sak-ditt" hidden>DITT SVAR</span>
       <kh-segmented class="kh-segmented" role="radiogroup" aria-label="Ditt svar" id="sak-val">
         <button type="button" role="radio" aria-checked="false" value="ja">Ja</button>
         <button type="button" role="radio" aria-checked="false" value="kanske">Kanske</button>
