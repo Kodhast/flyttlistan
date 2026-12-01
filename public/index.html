@@ -28,12 +28,12 @@
 </svg>
 
 <div class="kh-frame">
-  <kh-header>
+  <kh-header id="huvud">
     <img class="kh-header__icon" src="ikoner/ikon-192.png" alt="">
     <span class="kh-header__name">Flyttlistan</span>
     <span class="kh-header__version" id="version"></span>
     <div class="kh-header__trailing">
-      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.7.0" version-url="version.json"></kh-account-menu>
+      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.7.1" version-url="version.json"></kh-account-menu>
     </div>
     <h1 class="kh-header__title"><kh-dots id="prickar" bouncing><i></i><i></i></kh-dots><span id="rubrik">Att svara på</span></h1>
     <p class="kh-header__subtitle" id="underrubrik">&nbsp;</p>
@@ -41,7 +41,7 @@
 
   <main class="kh-page innehall" id="innehall"></main>
 
-  <kh-toolbar class="kh-toolbar--fixed">
+  <kh-toolbar class="kh-toolbar--fixed" id="verktygsrad">
     <div class="kh-toolbar__tabs">
       <button class="kh-toolbar__tab" type="button" aria-selected="true" aria-label="Att svara på" data-flik="svara"><svg aria-hidden="true"><use href="#i-fraga"/></svg><span class="kh-toolbar__label">Att svara på</span><span class="kh-toolbar__badge" id="markning" hidden></span></button>
       <button class="kh-toolbar__tab" type="button" aria-selected="false" aria-label="Hela listan" data-flik="lista"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#list"/></svg><span class="kh-toolbar__label">Hela listan</span></button>
@@ -55,6 +55,38 @@
     <button class="kh-icon-btn kh-vote__choice" type="button" role="menuitemradio" aria-checked="false" data-vote="neutral" aria-label="Kanske"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#vote-neutral"/></svg></button>
     <button class="kh-icon-btn kh-vote__choice" type="button" role="menuitemradio" aria-checked="false" data-vote="down" aria-label="Nej"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#vote-down"/></svg></button>
   </div>
+
+  <!-- Inställningar och Om är vyer, inte ark: raderna med › i kontomenyn öppnar en egen vy (android-ui #142).
+       Adressen är #installningar eller #om, så att bakåt går tillbaka till listan. -->
+  <section id="vy-installningar" hidden aria-labelledby="inst-rubrik">
+    <header class="kh-topbar">
+      <button class="kh-icon-btn kh-icon-btn--tonal" type="button" data-tillbaka aria-label="Tillbaka"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#arrow-back"/></svg></button>
+      <h1 class="kh-topbar__title" id="inst-rubrik"><kh-dots></kh-dots><span>Inställningar</span></h1>
+    </header>
+    <main class="kh-page undervy">
+      <span class="kh-text-caption">TEMA</span>
+      <kh-segmented class="kh-segmented" role="radiogroup" aria-label="Tema" id="tema-val">
+        <button type="button" role="radio" aria-checked="false" value="light">Ljust</button>
+        <button type="button" role="radio" aria-checked="false" value="dark">Mörkt</button>
+        <button type="button" role="radio" aria-checked="false" value="auto">Auto</button>
+      </kh-segmented>
+    </main>
+  </section>
+
+  <section id="vy-om" hidden aria-labelledby="om-rubrik">
+    <header class="kh-topbar">
+      <button class="kh-icon-btn kh-icon-btn--tonal" type="button" data-tillbaka aria-label="Tillbaka"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#arrow-back"/></svg></button>
+      <h1 class="kh-topbar__title" id="om-rubrik"><kh-dots></kh-dots><span>Om Flyttlistan</span></h1>
+    </header>
+    <main class="kh-page undervy">
+      <p class="kh-text-body">Vad som följer med när vi flyttar. Den som lägger in en sak frågar, den andra sidan svarar ja, kanske eller nej.</p>
+      <p class="kh-text-item-subtitle" id="om-version"></p>
+      <div class="kh-row" id="om-ny" hidden>
+        <span class="kh-row__text"><span class="kh-row__title" id="om-ny-text"></span></span>
+        <button class="kh-btn kh-btn--text" id="om-ladda-om" type="button">Ladda om</button>
+      </div>
+    </main>
+  </section>
 
   <div class="kh-snackbar-host" id="meddelanden" aria-live="polite"></div>
 </div>
@@ -119,28 +151,5 @@
   </div>
 </dialog>
 
-<dialog class="kh-sheet" id="ark-installningar" aria-labelledby="inst-rubrik">
-  <div class="ark-form">
-    <h2 class="kh-sheet__title" id="inst-rubrik">Inställningar</h2>
-    <span class="kh-text-caption">TEMA</span>
-    <kh-segmented class="kh-segmented" role="radiogroup" aria-label="Tema" id="tema-val">
-      <button type="button" role="radio" aria-checked="false" value="light">Ljust</button>
-      <button type="button" role="radio" aria-checked="false" value="dark">Mörkt</button>
-      <button type="button" role="radio" aria-checked="false" value="auto">Auto</button>
-    </kh-segmented>
-  </div>
-</dialog>
-
-<dialog class="kh-sheet" id="ark-om" aria-labelledby="om-rubrik">
-  <div class="ark-form">
-    <h2 class="kh-sheet__title" id="om-rubrik">Om Flyttlistan</h2>
-    <p class="kh-text-body">Vad som följer med när vi flyttar. Den som lägger in en sak frågar, den andra sidan svarar ja, kanske eller nej.</p>
-    <p class="kh-text-item-subtitle" id="om-version"></p>
-    <div class="kh-row" id="om-ny" hidden>
-      <span class="kh-row__text"><span class="kh-row__title" id="om-ny-text"></span></span>
-      <button class="kh-btn kh-btn--text" id="om-ladda-om" type="button">Ladda om</button>
-    </div>
-  </div>
-</dialog>
 </body>
 </html>
