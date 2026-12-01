@@ -60,6 +60,13 @@
     <a class="kh-menu__item" role="menuitem" href="/cdn-cgi/access/logout"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#logout"/></svg>Logga ut</a>
   </div>
 
+  <!-- Rösternas meny, delad av alla röstknappar (kh-vote). -->
+  <div class="kh-menu kh-menu--icons" id="rost-meny" popover role="menu" aria-label="Svar">
+    <button class="kh-icon-btn kh-vote__choice" type="button" role="menuitemradio" aria-checked="false" data-vote="up" aria-label="Ja"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#vote-up"/></svg></button>
+    <button class="kh-icon-btn kh-vote__choice" type="button" role="menuitemradio" aria-checked="false" data-vote="neutral" aria-label="Kanske"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#vote-neutral"/></svg></button>
+    <button class="kh-icon-btn kh-vote__choice" type="button" role="menuitemradio" aria-checked="false" data-vote="down" aria-label="Nej"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#vote-down"/></svg></button>
+  </div>
+
   <div class="kh-snackbar-host" id="meddelanden" aria-live="polite"></div>
 </div>
 
@@ -90,12 +97,11 @@
       <div id="roster-rader"></div>
     </div>
     <div id="sak-svara">
-      <span class="kh-text-caption" id="sak-ditt" hidden>DITT SVAR</span>
-      <kh-segmented class="kh-segmented" role="radiogroup" aria-label="Ditt svar" id="sak-val">
-        <button type="button" role="radio" aria-checked="false" value="ja">Ja</button>
-        <button type="button" role="radio" aria-checked="false" value="kanske">Kanske</button>
-        <button type="button" role="radio" aria-checked="false" value="nej">Nej</button>
-      </kh-segmented>
+      <!-- Röstknappen ur web-ui (kh-vote, som all röstning i apparna; issue 12). -->
+      <div class="ditt-svar">
+        <span class="kh-text-caption">DITT SVAR</span>
+        <button class="kh-icon-btn kh-vote" type="button" id="sak-rost" popovertarget="rost-meny" data-vote="" aria-label="Ditt svar"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#vote-none"/></svg></button>
+      </div>
       <div class="kh-field-group">
         <label class="kh-field"><textarea class="kh-field__input" name="kommentar" placeholder=" " maxlength="1000"></textarea><span class="kh-field__label">Kommentar (valfri)</span></label>
       </div>

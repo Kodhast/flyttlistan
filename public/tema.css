@@ -169,6 +169,14 @@
   --ton-vantar-content: #f8dcff;
 }
 
+/* Röstknappen i appens toner: ja grön, kanske gul; nej har web-ui:s feltoner. */
+:root {
+  --kh-vote-up: var(--ton-ja-content);
+  --kh-vote-up-container: var(--ton-ja-container);
+  --kh-vote-neutral: var(--ton-kanske-content);
+  --kh-vote-neutral-container: var(--ton-kanske-container);
+}
+
 .ton-ja { --kh-tone-container: var(--ton-ja-container); --kh-tone-content: var(--ton-ja-content); }
 .ton-kanske { --kh-tone-container: var(--ton-kanske-container); --kh-tone-content: var(--ton-kanske-content); }
 .ton-neutral { --kh-tone-container: var(--ton-neutral-container); --kh-tone-content: var(--ton-neutral-content); }
@@ -194,5 +202,6 @@
 .ark-form { display: flex; flex-direction: column; gap: var(--kh-space-m); }
 #sak-svara { display: flex; flex-direction: column; gap: var(--kh-space-m); }
 #sak-svaret { margin: 0; }
+.ditt-svar { display: flex; align-items: center; justify-content: space-between; }
 .sak-roster { display: flex; flex-direction: column; gap: var(--kh-space-xs); }
 .kontorad { pointer-events: none; }

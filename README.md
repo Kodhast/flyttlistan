@@ -17,7 +17,7 @@ Så enkelt som möjligt:
   sak på barnets frågor. Utfallet räknas fram ur rösterna (`utfall` i `public/logik.js`).
 - **Sidan** (`public/`) är vanlig JavaScript utan ramverk och utan byggsteg. Utseendet kommer från
   [web-ui](https://github.com/Kodhast/web-ui) som låst kopia i `public/vendor/web-ui/`
-  (byts med `npm run web-ui -- v3.4.0`) och appens tema i `public/tema.css` (plommon, Outfit).
+  (byts med `npm run web-ui -- v3.7.0`) och appens tema i `public/tema.css` (plommon, Outfit).
 - Reglerna och texterna står en gång, i `public/logik.js`, som både sidan och Workern läser.
 - **Personerna** står i Workerns hemlighet `PERSONER`, inte i repot: id, namn, vad barnet kallar dem,
   roll (`foralder` eller `barn`) och e-post. Workern kontrollerar Access-token själv (`src/access.js`,
@@ -71,6 +71,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.6.0 | 2026-12-01 | Röstknappen `kh-vote` ur web-ui 3.7.0 i stället för segmentväljaren, som all röstning i apparna: i korten, sist på raderna man svarar på (ett val sparas direkt) och i arket. Föräldrarnas röster i arket visas med `kh-vote-mark`. Ja i appens gröna ton, kanske i den gula, nej i web-ui:s röda. web-ui 3.6.0 → 3.7.0. |
 | 0.5.0 | 2026-12-01 | Båda föräldrarna röstar på barnets frågor, var för sig. Lika röster avgör; olika röster syns som *Ni tycker olika* hos föräldrarna tills de är överens, medan barnet ser *Väntar*. Dagens svar blir en röst från den som svarade (migrering 0002), så redan besvarade frågor kommer tillbaka hos den andra föräldern. |
 | 0.4.0 | 2026-12-01 | Flera saker på en gång: fältet Vad? tar en sak per rad, så en inklistrad lista blir en fråga per sak. Listtecken och tomma rader tas bort, och det som redan finns i listan hoppas över. |
 | 0.3.2 | 2026-12-01 | Ikonerna kommer ur web-ui:s gemensamma uppsättning (Lucide, samma som i de andra apparna); frågornas pratbubblor är Lucides och ligger kvar i sidan. web-ui 3.4.0 → 3.6.0. |

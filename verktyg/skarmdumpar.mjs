@@ -81,6 +81,12 @@ for (const tema of ['light', 'dark']) {
     const { page, ctx } = await sida(browser, som, tema);
     page.on('pageerror', (e) => fel.push(`${som}: ${e.message}`));
     await page.screenshot({ path: path.join(UT, `${som}-svara.${namn}.png`) });
+    // Röstknappens meny öppen på första kortet (issue 12).
+    await page.click('#innehall .kh-vote');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(UT, `${som}-rostmeny.${namn}.png`) });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
     await page.click('[data-flik="lista"]');
     await page.waitForTimeout(150);
     await page.screenshot({ path: path.join(UT, `${som}-lista.${namn}.png`) });

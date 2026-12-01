@@ -3,6 +3,10 @@
 
 export const SVAR = ['ja', 'kanske', 'nej'];
 
+/** Svaren som röstknappens röster (kh-vote, issue 12) och tillbaka. */
+export const ROST = { ja: 'up', kanske: 'neutral', nej: 'down' };
+export const svarAvRost = (rost) => Object.keys(ROST).find((s) => ROST[s] === rost) ?? null;
+
 /** Vem en ny sak frågar: föräldrarna frågar barnet och tvärtom. */
 export const fragaTill = (person) => (person.roll === 'barn' ? 'foraldrar' : 'barn');
 

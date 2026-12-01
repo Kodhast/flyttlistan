@@ -4,11 +4,11 @@
 
 import {
   attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragan, fragarText, googleBild, grupper,
-  mittSvar, nyaSaker, nyFragaText, nyKnappText, pill, radText, rostas, rostText, rubrikAttSvara, rubrikLista, SVAR,
+  mittSvar, nyaSaker, nyFragaText, nyKnappText, pill, radText, ROST, rostas, rostText, rubrikAttSvara, rubrikLista, svarAvRost,
   tillagdaText, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -127,12 +127,28 @@ async function radera() {
 
 // ---- Vyerna ---------------------------------------------------------------
 
-function segment(etikett, valt, nar) {
-  const el = h('kh-segmented', { class: 'kh-segmented', role: 'radiogroup', 'aria-label': etikett },
-    SVAR.map((s) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(s === valt), value: s },
-      s[0].toUpperCase() + s.slice(1))));
-  el.addEventListener('kh-select', (e) => nar(SVAR[e.detail.index]));
-  return el;
+const IKONER = 'vendor/web-ui/icons.svg';
+
+/** Röstknappen (kh-vote ur web-ui) visar ett svar; ikonen följer data-vote. */
+function visaRost(knapp, svar) {
+  const rost = ROST[svar] ?? '';
+  knapp.setAttribute('data-vote', rost);
+  knapp.querySelector('use').setAttribute('href', `${IKONER}#vote-${rost || 'none'}`);
+}
+
+/**
+ * En röstknapp för saken: öppnar den delade menyn, och ett val sparas direkt. Klicket
+ * stannar i knappen, så att raden eller kortet runt den inte öppnar arket.
+ */
+function rostKnapp(sak) {
+  const mitt = mittSvar(sak, lage.jag);
+  const knapp = h('button', {
+    class: 'kh-icon-btn kh-vote', type: 'button', popovertarget: 'rost-meny', 'aria-label': `Ditt svar om ${sak.vad}`,
+    onClick: (e) => e.stopPropagation(),
+  }, ikon(`${IKONER}#vote-none`));
+  visaRost(knapp, mitt.svar);
+  knapp.addEventListener('kh-vote', (e) => satSvar(sak, svarAvRost(e.detail.vote), mitt.kommentar));
+  return knapp;
 }
 
 function tomt(titel, text) {
@@ -156,29 +172,32 @@ function vyAttSvara() {
   const saker = attSvaraPa(lage.saker, lage.jag);
   if (!saker.length) return [tomt('Inget att svara på', 'När någon frågar om en sak syns den här.')];
   return saker.map((sak) => {
-    const mitt = mittSvar(sak, lage.jag);
     const roster = rostText(sak, lage.jag, lage.personer);
     return h('article', { class: 'kh-card fragekort' },
       h('div', { class: 'fragekort__topp' },
         h('button', { class: 'fragekort__huvud', type: 'button', 'aria-label': `${sak.vad}, öppna`, onClick: () => oppnaSak(sak) },
           h('span', { class: 'kh-text-item-title' }, sak.vad),
           h('span', { class: 'kh-text-item-subtitle' }, fragarText(sak, lage.jag, lage.personer))),
-        sak.olika ? h('span', { class: 'kh-pill ton-kanske' }, 'Ni tycker olika') : null),
+        sak.olika ? h('span', { class: 'kh-pill ton-kanske' }, 'Ni tycker olika') : null,
+        rostKnapp(sak)),
       sak.text ? h('p', { class: 'kh-text-body fragekort__text' }, sak.text) : null,
-      roster ? h('p', { class: 'kh-text-item-subtitle fragekort__text' }, roster) : null,
-      segment(`Svar om ${sak.vad}`, mitt.svar, (svar) => satSvar(sak, svar, mitt.kommentar)));
+      roster ? h('p', { class: 'kh-text-item-subtitle fragekort__text' }, roster) : null);
   });
 }
 
 function rad(sak) {
   const p = pill(sak, lage.jag, lage.personer);
-  const el = h('button', {
-    class: `kh-row${sak.svar === 'nej' ? ' kh-row--inactive' : ''}`, type: 'button', onClick: () => oppnaSak(sak),
-  },
-  h('span', { class: 'kh-row__text' },
+  const text = h('span', { class: 'kh-row__text' },
     h('span', { class: 'kh-row__title' }, sak.vad),
-    h('span', { class: 'kh-row__subtitle' }, radText(sak, lage.jag, lage.personer))),
-  h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
+    h('span', { class: 'kh-row__subtitle' }, radText(sak, lage.jag, lage.personer)));
+  const klass = `kh-row${sak.svar === 'nej' ? ' kh-row--inactive' : ''}`;
+  // Det jag svarar på får röstknappen sist på raden (issue 12); raden är då ingen knapp själv.
+  if (farSvara(lage.jag, sak)) {
+    return h('div', { class: `${klass} kh-row--clickable`, onClick: () => oppnaSak(sak) },
+      text, h('span', { class: 'kh-row__trailing' }, rostKnapp(sak)));
+  }
+  const el = h('button', { class: klass, type: 'button', onClick: () => oppnaSak(sak) },
+    text, h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
   if (sak.skapad_av !== lage.jag.id) return el;
   // Den som lade in saken kan svepa bort den; Radera finns också synligt i arket.
   const svep = h('kh-swipe', { label: 'Radera' }, el);
@@ -266,18 +285,19 @@ function fyllSak(sak) {
   const svarar = farSvara(jag, sak);
   const roster = svarar && rostas(sak);
   $('sak-roster').hidden = !roster;
-  $('sak-ditt').hidden = !roster;
   if (roster) {
     $('roster-rubrik').textContent = sak.olika ? 'SVAREN · NI TYCKER OLIKA' : 'SVAREN';
     $('roster-rader').replaceChildren(...personer.filter((p) => p.roll === 'foralder').map((p) => {
       const r = sak.roster.find((x) => x.person_id === p.id);
-      const ton = { ja: 'ja', kanske: 'kanske', nej: 'neutral' }[r?.svar] ?? 'neutral';
+      const namn = p.id === jag.id ? 'Du' : visningsnamn(p, jag);
+      const ord = r ? r.svar[0].toUpperCase() + r.svar.slice(1) : null;
       return h('div', { class: 'kh-row' },
         h('span', { class: 'kh-row__text' },
-          h('span', { class: 'kh-row__title' }, p.id === jag.id ? 'Du' : visningsnamn(p, jag)),
-          r?.kommentar ? h('span', { class: 'kh-row__subtitle' }, r.kommentar) : null),
-        h('span', { class: 'kh-row__trailing' },
-          h('span', { class: `kh-pill ton-${ton}` }, r ? r.svar[0].toUpperCase() + r.svar.slice(1) : 'Inte svarat')));
+          h('span', { class: 'kh-row__title' }, namn),
+          h('span', { class: 'kh-row__subtitle' }, r ? (r.kommentar ? `${ord} – ${r.kommentar}` : ord) : 'Inte svarat')),
+        r ? h('span', { class: 'kh-row__trailing' },
+          h('span', { class: 'kh-vote-mark', role: 'img', 'data-vote': ROST[r.svar], 'aria-label': `${namn}: ${ord}` },
+            ikon(`${IKONER}#vote-${ROST[r.svar]}`))) : null);
     }));
   }
   $('sak-svara').hidden = !svarar;
@@ -292,7 +312,8 @@ function oppnaSak(sak) {
   lage.oppen = sak.id;
   const mitt = mittSvar(sak, lage.jag);
   valtSvar = mitt.svar;
-  for (const b of $('sak-val').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.value === mitt.svar));
+  visaRost($('sak-rost'), mitt.svar);
+  $('sak-rost').setAttribute('aria-label', `Ditt svar om ${sak.vad}`);
   $('form-sak').elements.kommentar.value = mitt.kommentar ?? '';
   fyllSak(sak);
   $('ark-sak').showModal();
@@ -382,7 +403,8 @@ function koppla() {
     }
   });
 
-  $('sak-val').addEventListener('kh-select', (e) => { valtSvar = SVAR[e.detail.index]; });
+  // I arket sparar Spara svar rösten och kommentaren tillsammans.
+  $('sak-rost').addEventListener('kh-vote', (e) => { valtSvar = svarAvRost(e.detail.vote); });
   $('form-sak').addEventListener('submit', async (e) => {
     e.preventDefault();
     const sak = lage.saker.find((s) => s.id === lage.oppen);
