@@ -193,7 +193,7 @@
   gap: var(--kh-space-l);
   padding-block: var(--kh-space-s) calc(var(--kh-space-l) + var(--kh-toolbar-clearance));
 }
-.lista { display: flex; flex-direction: column; gap: var(--kh-space-s); }
+.lista { display: flex; flex-direction: column; gap: var(--kh-space-l); }
 .grupprubrik { margin: var(--kh-space-s) var(--kh-space-xs) 0; }
 .fragekort { display: flex; flex-direction: column; gap: var(--kh-space-m); }
 .fragekort__topp { display: flex; align-items: flex-start; gap: var(--kh-space-m); }

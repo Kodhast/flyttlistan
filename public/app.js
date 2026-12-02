@@ -8,7 +8,7 @@ import {
   tillagdaText, skarmbytesTyp, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.8.0';
+export const VERSION = '0.8.1';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
