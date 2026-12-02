@@ -173,6 +173,9 @@
 /* ---------- Kort (AppCard) ---------- */
 
 .kh-card {
+  /* Rader, svep och utfällningar i kortet får hörn som följer kortets kurva: kortets radie minus luften, samma
+     centrum (android-ui #145, InsideCard). */
+  --kh-radius-row: max(0px, calc(var(--kh-radius-card) - var(--kh-card-padding)));
   display: flex;
   flex-direction: column;
   gap: var(--kh-card-gap);
@@ -193,6 +196,13 @@
 .kh-card--tone {
   border: none;
   background-color: var(--kh-tone-container, var(--kh-primary-container));
+}
+
+/* Kort under varandra: 16 emellan (D-1, som android-ui:s ramar). */
+.kh-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kh-space-l);
 }
 
 /* ---------- Listrad (ItemRow) ---------- */
@@ -1001,6 +1011,14 @@ body:has(kh-toolbar.kh-toolbar--fixed) .kh-snackbar-host {
   font: var(--kh-type-body-medium);
   pointer-events: auto;
 }
+/* Valfri ikon först i meddelandet (24, i inverse-primary), t.ex. en timer: <svg class="kh-snackbar__icon">. */
+.kh-snackbar__icon {
+  flex: none;
+  inline-size: var(--kh-icon-standard);
+  block-size: var(--kh-icon-standard);
+  fill: currentColor;
+  color: var(--kh-inverse-primary);
+}
 .kh-snackbar__text { flex: 1; padding-block: 10px; }
 .kh-snackbar__action {
   flex: none;
@@ -1797,6 +1815,70 @@ kh-toolbar.kh-toolbar--fixed > * { pointer-events: auto; }
 }
 .kh-toolbar__action > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); fill: currentColor; }
 
+/*
+ * FAB-menyn (ActionMenuStyle.Fab): <kh-toolbar class="kh-toolbar--fab-menu"> med samma huvudknapp och samma
+ * <div class="kh-menu" popover> som rullgardinen. kh.js gör menyn till kh-menu--fab: ett fönster över hela
+ * skärmen med en slöja i sidans bakgrund (78 %), valen som kapslar i primary staplade ovanför knappen och
+ * linjerade med dess ytterkant (Spacing.s emellan), och krysset (kh-menu__close) där knappen står. Ett tryck på
+ * slöjan, krysset, Esc eller ett val stänger. Utan klassen är huvudknappens meny rullgardinen, som förut.
+ */
+.kh-menu.kh-menu--fab {
+  position-area: none;
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  min-inline-size: 0;
+  max-inline-size: none;
+  max-block-size: none;
+  box-sizing: border-box;
+  /* --kh-fab-menu-end och --kh-fab-menu-bottom sätter kh.js: knappens ytterkant och överkant mot fönstrets kanter. */
+  padding-block: var(--kh-space-l) calc(var(--kh-fab-menu-bottom, 0px) + var(--kh-space-s));
+  padding-inline: var(--kh-space-l) var(--kh-fab-menu-end, var(--kh-space-l));
+  gap: var(--kh-space-s);
+  align-items: flex-end;
+  justify-content: safe flex-end;
+  overflow-y: auto;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--kh-background) 78%, transparent);
+  box-shadow: none;
+  pointer-events: auto;
+}
+@starting-style {
+  .kh-menu.kh-menu--fab:popover-open { scale: none; }
+}
+.kh-menu--fab > .kh-menu__item {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  block-size: 56px; /* FAB_ITEM_HEIGHT: samma höjd som knappen */
+  padding: 0 var(--kh-space-l);
+  border-radius: var(--kh-radius-pill);
+  background-color: var(--kh-primary);
+  color: var(--kh-on-primary);
+  font: var(--kh-type-button);
+  line-height: 56px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Valen växer fram ur knappens hörn från 0,8 och tonar in (fastSpatial, fastEffects). */
+  transform-origin: bottom right;
+  transition: opacity 150ms ease-out, scale 250ms var(--kh-motion-spring);
+}
+.kh-menu--fab:dir(rtl) > .kh-menu__item { transform-origin: bottom left; }
+@starting-style {
+  .kh-menu--fab:popover-open > .kh-menu__item { opacity: 0; scale: 0.8; }
+}
+.kh-menu--fab > .kh-menu__item > svg {
+  vertical-align: top;
+  margin-block-start: calc((56px - var(--kh-icon-row)) / 2);
+  margin-inline-end: var(--kh-space-s);
+  inline-size: var(--kh-icon-row);
+  block-size: var(--kh-icon-row);
+}
+/* Krysset: huvudknappens färger och form, exakt där knappen står (kh.js sätter läget), utan skugga. */
+.kh-menu--fab > .kh-menu__close { position: fixed; margin: 0; box-shadow: none; }
+
 /* ---------- Dra ned för att uppdatera (AppPullToRefresh): <kh-refresh>, kh.js ---------- */
 
 /* Webbläsarens egen dra-ned-uppdatering stängs av där biblioteket tar gesten. */
@@ -1834,7 +1916,11 @@ kh-refresh[data-state='pulling'] > .kh-refresh__indicator { transition: none; }
 
 /* Plusset i huvudknappen vrids till ett kryss när menyn är öppen (bara ikonen add; selektorn utan #, som annars läses som en hexfärg). */
 .kh-toolbar__action > svg:has(use[href$='add']) { transition: rotate 260ms var(--kh-motion-spring); }
-.kh-toolbar__action[aria-expanded='true'] > svg:has(use[href$='add']) { rotate: 45deg; }
+.kh-toolbar__action[aria-expanded='true'] > svg:has(use[href$='add']),
+.kh-menu__close > svg:has(use[href$='add']) { rotate: 45deg; }
+@starting-style {
+  .kh-menu--fab:popover-open > .kh-menu__close > svg:has(use[href$='add']) { rotate: 0deg; }
+}
 
 /*
  * <label class="kh-row kh-switch-row"> med <span class="kh-row__leading"><svg class="kh-icon kh-switch-row__icon">…#bell</svg></span>:
@@ -2155,6 +2241,13 @@ kh-refresh[data-state='refreshing'] > .kh-refresh__indicator > svg { animation: 
 .kh-depth .kh-toolbar__action:active { background-image: none; box-shadow: none; }
 /* Menyn: kortens hårfina kant. */
 .kh-depth .kh-menu { box-shadow: inset 0 0 0 1px var(--kh-depth-card-edge), var(--kh-elevation-2); }
+/* FAB-menyn: slöjan utan kant; valen med en fylld knapps djup. */
+.kh-depth .kh-menu.kh-menu--fab { box-shadow: none; }
+.kh-depth .kh-menu--fab > .kh-menu__item {
+  background-image: var(--kh-lift-sheen);
+  box-shadow: var(--kh-lift-highlight), var(--kh-lift-near), var(--kh-lift-far);
+}
+.kh-depth .kh-menu--fab > .kh-menu__item:active { background-image: none; box-shadow: none; }
 
 /* ---------- Skärmbyten (AppTransitions): document.startViewTransition({ update, types: ['kh-forward'] }) ----------
  * Som i android-ui: den nya vyn glider in en fjärdedel av bredden och tonas fram, den gamla glider undan lika
@@ -2170,7 +2263,7 @@ kh-refresh[data-state='refreshing'] > .kh-refresh__indicator > svg { animation: 
 @keyframes kh-view-out-end { to { translate: 25% 0; opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .kh-menu { transition: none; }
+  .kh-menu, .kh-menu--fab > .kh-menu__item { transition: none; }
   :root::view-transition-group(root), :root::view-transition-old(root), :root::view-transition-new(root) { animation: none; }
   :is(.kh-foldout, .kh-foldout__chevron, .kh-btn, .kh-chip, .kh-segmented > *, .kh-segmented > *::before, .kh-segmented::before, .kh-card, .kh-pill, .kh-field, .kh-field__label, .kh-toolbar__tab, .kh-toolbar__label, .kh-toolbar__action, .kh-icon-btn, kh-header, .kh-check, .kh-check::before, .kh-check::after, .kh-switch, .kh-switch::before, .kh-stepper__button) { transition: none; }
   kh-dots[bouncing] > i { animation: none; }

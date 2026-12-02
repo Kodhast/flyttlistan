@@ -270,13 +270,63 @@
       menu.addEventListener('beforetoggle', (event) => {
         const owner = document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`);
         owner?.setAttribute('aria-expanded', String(event.newState === 'open'));
+        if (owner && event.newState === 'open' && menu.classList.contains('kh-menu--fab')) placeFabMenu(owner, menu);
       });
       menu.addEventListener('click', (event) => {
         const item = event.target.closest('.kh-menu__item');
         if (item && !item.matches('[role=menuitemcheckbox]')) menu.hidePopover();
+        // FAB-menyn: ett tryck på slöjan (menyn själv, utanför valen) eller krysset stänger.
+        else if (menu.classList.contains('kh-menu--fab') && (event.target === menu || event.target.closest('.kh-menu__close'))) menu.hidePopover();
       });
     }
     button.setAttribute('aria-expanded', String(menu.matches(':popover-open')));
+  }
+
+  /**
+   * FAB-menyn (ActionMenuStyle.Fab): valen staplas ovanför [button] och linjerar med dess ytterkant (höger, i RTL
+   * vänster), och krysset läggs exakt där knappen står, med knappens ikon: plusset vrids till ett kryss, en annan
+   * ikon byts mot #close i samma ikonfil (eller data-close-icon på menyn). Krysset heter data-close-label på menyn
+   * (standard "Stäng").
+   */
+  function placeFabMenu(button, menu) {
+    // Knappens ruta utan trycket (med djup krymper den nedtryckt, och glider tillbaka medan menyn öppnas).
+    const seen = button.getBoundingClientRect();
+    const w = button.offsetWidth;
+    const h = button.offsetHeight;
+    const left = seen.left + seen.width / 2 - w / 2;
+    const top = seen.top + seen.height / 2 - h / 2;
+    const rect = { left, top, right: left + w, width: w, height: h };
+    const { clientWidth: width, clientHeight: height } = document.documentElement;
+    const rtl = getComputedStyle(button).direction === 'rtl';
+    menu.style.setProperty('--kh-fab-menu-end', px(rtl ? rect.left : width - rect.right));
+    menu.style.setProperty('--kh-fab-menu-bottom', px(height - rect.top));
+    let close = menu.querySelector(':scope > .kh-menu__close');
+    if (!close) {
+      close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'kh-toolbar__action kh-menu__close';
+      menu.append(close);
+    }
+    close.setAttribute('aria-label', menu.dataset.closeLabel || 'Stäng');
+    Object.assign(close.style, { left: px(rect.left), top: px(rect.top), width: px(rect.width), height: px(rect.height) });
+    // Huvudknappens färger (ToolbarStyle/ActionColor) följer med också när menyn inte står i <kh-toolbar>.
+    const bar = getComputedStyle(button);
+    close.style.backgroundColor = bar.backgroundColor;
+    close.style.color = bar.color;
+    const icon = button.querySelector(':scope > svg')?.cloneNode(true);
+    const use = icon?.querySelector('use');
+    if (use && !/add$/.test(use.getAttribute('href') ?? '')) {
+      use.setAttribute('href', menu.dataset.closeIcon || (use.getAttribute('href') ?? '').replace(/#[^#]*$/, '#close'));
+    }
+    // En ny ikon varje gång, så att plusset vrids från början (@starting-style).
+    close.replaceChildren(...(icon ? [icon] : []));
+  }
+
+  /** Huvudknappens meny i flikraden: FAB-menyn med kh-toolbar--fab-menu, annars rullgardinen ovanför knappen. */
+  function styleToolbarMenu(button, menu) {
+    const fab = button.closest('kh-toolbar')?.classList.contains('kh-toolbar--fab-menu') ?? false;
+    menu.classList.toggle('kh-menu--fab', fab);
+    menu.classList.toggle('kh-menu--above', !fab);
   }
 
   const menuFor = (button) => {
@@ -288,7 +338,9 @@
   document.addEventListener('click', (event) => {
     const button = event.target.closest?.('[popovertarget]');
     const menu = menuFor(button);
-    if (menu) anchorMenu(button, menu);
+    if (!menu) return;
+    if (button.matches('kh-toolbar .kh-toolbar__action')) styleToolbarMenu(button, menu);
+    anchorMenu(button, menu);
   }, true);
 
   /* ---------- Kontomenyn (AccountMenuAvatar) och en ny version (UpdateChecker) ---------- */
@@ -648,7 +700,7 @@
    * <kh-toolbar> med .kh-toolbar__tabs (flikarna .kh-toolbar__tab) och valfritt huvudknappen
    * .kh-toolbar__action. En flik som är en knapp väljs vid tryck (aria-selected) och meddelar kh-select;
    * en flik som är en länk lämnar valet åt appen (aria-current="page"). Huvudknappen med popovertarget
-   * öppnar en .kh-menu ovanför sig (Menyn vid en knapp).
+   * öppnar en .kh-menu ovanför sig (Menyn vid en knapp), eller som FAB-meny med kh-toolbar--fab-menu.
    */
   class KhToolbar extends HTMLElement {
     #onClick = (event) => {
@@ -663,7 +715,7 @@
       const action = this.querySelector('.kh-toolbar__action[popovertarget]');
       const menu = menuFor(action);
       if (menu) {
-        menu.classList.add('kh-menu--above');
+        styleToolbarMenu(action, menu);
         anchorMenu(action, menu);
       }
     }
