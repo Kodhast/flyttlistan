@@ -35,17 +35,25 @@ await fran('klara', 'Studsmattan');
 await fran('eva', 'Gamla cykeln');
 await fran('klara', 'Pärlplattorna');
 await fran('klara', 'Nattlampan');
+await fran('per', 'Fiskskålen');
+// Föräldrarnas frågor: barnets önskan, sedan föräldrarnas röster (issue 19). Lådan väntar på
+// föräldrarna, Sittsäcken är kanske, Gitarren följer med, Fiskskålen avgjordes nej av Eva trots
+// barnets ja och Gamla cykeln är barnets nej.
+await svar('klara', 's2', 'ja', 'Jag bygger fortfarande med den');
 await svar('klara', 's3', 'kanske');
+await svar('eva', 's3', 'kanske');
 await svar('klara', 's5', 'ja');
+await svar('per', 's5', 'ja');
+await svar('eva', 's5', 'ja');
 await svar('klara', 's7', 'nej');
-// Barnets frågor: en röst per förälder (issue 10) – en väntar på Per, en på Eva, en där
-// de tycker olika och en avgjord.
+await svar('klara', 's10', 'ja');
+await svar('eva', 's10', 'nej', 'Det läcker');
+// Barnets frågor: en förälders röst räcker – en avgjord av Eva, en där de tycker olika, en
+// avgjord av Per och en som ingen röstat på.
 await svar('eva', 's4', 'ja');
 await svar('per', 's6', 'ja');
 await svar('eva', 's6', 'nej', 'Ingen plats på tomten');
-await svar('per', 's8', 'ja');
 await svar('per', 's9', 'ja');
-await svar('eva', 's9', 'ja');
 
 async function sida(browser, som, tema) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: tema });
@@ -99,6 +107,10 @@ for (const tema of ['light', 'dark']) {
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(UT, `${som}-sak-olika.${namn}.png`) });
       await page.keyboard.press('Escape');
+      await page.locator('#innehall .kh-row', { hasText: 'Lådan med gamla lego' }).locator('.kh-row__title').click();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(UT, `${som}-sak-onskan.${namn}.png`) });
+      await page.keyboard.press('Escape');
     }
     await page.click('#ny');
     await page.fill('[name=vad]', som === 'klara' ? 'Akvariet' : 'Bokhyllan');
@@ -137,7 +149,7 @@ for (const tema of ['light', 'dark']) {
   await page.click('#rost-meny [data-vote="neutral"]');
   await page.waitForTimeout(300);
   if (await minRost('s8') !== 'kanske') fel.push('röster: rösten på Pärlplattorna hamnade inte där');
-  if (await minRost('s4') !== 'ja') fel.push('röster: Affischerna ändrades av en röst på ett annat kort');
+  if (await minRost('s2') !== null) fel.push('röster: Lådan ändrades av en röst på ett annat kort');
   await page.click('[data-flik="lista"]');
   await page.locator('#innehall .kh-row', { hasText: 'Pärlplattorna' }).locator('.kh-row__title').click();
   await page.waitForTimeout(300);
