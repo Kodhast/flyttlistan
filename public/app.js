@@ -8,7 +8,7 @@ import {
   tillagdaText, skarmbytesTyp, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.9.0';
+export const VERSION = '0.9.1';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -204,11 +204,13 @@ function rad(sak) {
     }, text, h('span', { class: 'kh-row__trailing' }, rostKnapp(sak)))
     : h('button', { class: klass, type: 'button', onClick: () => oppnaSak(sak) },
       text, h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
-  if (sak.skapad_av !== lage.jag.id) return el;
+  // Varje rad är ett eget kort med djupets skugga, samma för alla (kh-card runt kh-row, som
+  // web-ui:s AppCard_djup), också när den går att svepa bort.
+  if (sak.skapad_av !== lage.jag.id) return h('div', { class: 'kh-card' }, el);
   // Den som lade in saken kan svepa bort den; Radera finns också synligt i arket.
   const svep = h('kh-swipe', { label: 'Radera' }, el);
   svep.addEventListener('kh-swipe', () => fragaRadera(sak));
-  return svep;
+  return h('div', { class: 'kh-card' }, svep);
 }
 
 function vyLista() {

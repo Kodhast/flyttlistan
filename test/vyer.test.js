@@ -22,7 +22,7 @@ try {
 const hoppa = browser ? false : 'Playwright eller Chrome saknas';
 
 /** Sidan med påhittade svar från API:et, öppnad på `adress`. */
-async function oppna(adress) {
+async function oppna(adress, saker = []) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 800 } });
   const page = await ctx.newPage();
   const fel = [];
@@ -30,7 +30,7 @@ async function oppna(adress) {
   await page.route('http://localhost/**', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === '/api/jag') return route.fulfill({ json: { jag: JAG, personer: PERSONER } });
-    if (url.pathname === '/api/saker') return route.fulfill({ json: [] });
+    if (url.pathname === '/api/saker') return route.fulfill({ json: saker });
     const fil = path.join(ROT, 'public', url.pathname === '/' ? 'index.html' : url.pathname);
     try {
       return await route.fulfill({ body: await readFile(fil), contentType: TYPER[path.extname(fil)] ?? 'application/octet-stream' });
@@ -104,6 +104,26 @@ test('raden Ny version X finns i Om-vyn (kh-update)', { skip: hoppa }, async () 
   await page.evaluate(() => document.getElementById('konto').dispatchEvent(new CustomEvent('kh-update', { detail: { version: '9.9.9' } })));
   assert.equal(await page.textContent('#om-ny-text'), 'Ny version 9.9.9 finns');
   assert.equal(await synlig(page, 'om-ny'), true);
+  await ctx.close();
+});
+
+test('varje rad i Hela listan är ett eget kort, med och utan röstknapp och svep', { skip: hoppa }, async () => {
+  const sak = (falt) => ({
+    text: null, svar: null, kommentar: null, svarad_av: null, besvarad: null, skapad: '2026-11-30T10:00:00.000Z',
+    onskan: null, olika: false, roster: [], ...falt,
+  });
+  const saker = [
+    sak({ id: 'a', vad: 'Skrivbordet', skapad_av: 'per', fraga_till: 'barn' }),
+    sak({ id: 'b', vad: 'Akvariet', skapad_av: 'klara', fraga_till: 'foraldrar' }),
+    sak({ id: 'c', vad: 'Gamla cykeln', skapad_av: 'per', fraga_till: 'barn', svar: 'nej', onskan: { person_id: 'klara', svar: 'nej', kommentar: null } }),
+  ];
+  const { page, ctx, fel } = await oppna('http://localhost/', saker);
+  await page.click('[data-flik="lista"]');
+  await page.waitForSelector('#innehall .kh-row');
+  const rader = await page.evaluate(() => [...document.querySelectorAll('#innehall .kh-row')]
+    .map((r) => [r.querySelector('.kh-row__title').textContent, r.parentElement.closest('.kh-card')?.parentElement.classList.contains('lista') ?? false]));
+  assert.deepEqual(rader.sort(), [['Akvariet', true], ['Gamla cykeln', true], ['Skrivbordet', true]]);
+  assert.deepEqual(fel, []);
   await ctx.close();
 });
 
