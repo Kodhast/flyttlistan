@@ -75,6 +75,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.9.1 | 2026-12-03 | Varje rad i Hela listan är ett eget kort (`kh-card` runt raden) med djupets skugga, för föräldrar och barn, med och utan röstknapp och svep. Förut hade bara rader som går att svepa bort kortets yta, och ingen hade skugga. |
 | 0.9.0 | 2026-12-03 | Föräldrarna röstar på alla rader, också frågor en förälder ställt (issue 19). Barnets svar på en föräldrafråga är en önskan: nej avgör direkt, annars avgör föräldrarnas röster. En förälders röst räcker nu också på barnets frågor; olika röster blir *Ni tycker olika*. Ingen data skrivs om, men föräldrafrågor där barnet sagt ja eller kanske väntar nu på föräldrarna, och barnets frågor där bara en förälder röstat är avgjorda. Rubriken i Att svara på är `N saker att svara på` för föräldrarna. |
 | 0.8.1 | 2026-12-02 | 16 mellan korten i listan (`--kh-space-l`), som i de andra apparna (android-ui #145); avstånden inuti korten är oförändrade. web-ui 3.11.0 → 3.13.0 (`.kh-cards`, radhörn 10 i kort). |
 | 0.8.0 | 2026-12-01 | Skärmbyten som i övriga appar (android-ui #142): Inställningar och Om glider in (`kh-forward`) och listan tillbaka (`kh-back`, pilen och bakåt) via `document.startViewTransition` när webbläsaren kan, annars byts vyn direkt; kontomenyn tonar in och växer. web-ui 3.11.0. |
