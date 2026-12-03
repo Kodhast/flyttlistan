@@ -35,9 +35,9 @@ await fran('klara', 'Studsmattan');
 await fran('eva', 'Gamla cykeln');
 await fran('klara', 'Pärlplattorna');
 await fran('klara', 'Nattlampan');
-await fran('per', 'Akvariet');
+await fran('per', 'Fiskskålen');
 // Föräldrarnas frågor: barnets önskan, sedan föräldrarnas röster (issue 19). Lådan väntar på
-// föräldrarna, Sittsäcken är kanske, Gitarren följer med, Akvariet avgjordes nej av Eva trots
+// föräldrarna, Sittsäcken är kanske, Gitarren följer med, Fiskskålen avgjordes nej av Eva trots
 // barnets ja och Gamla cykeln är barnets nej.
 await svar('klara', 's2', 'ja', 'Jag bygger fortfarande med den');
 await svar('klara', 's3', 'kanske');

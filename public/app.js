@@ -300,7 +300,9 @@ function fyllSak(sak) {
     });
     if (sak.fraga_till === 'barn') {
       const o = sak.onskan;
-      const barn = personer.filter((p) => p.roll === 'barn').map((p) => visningsnamn(p, jag)).join(' och ');
+      const barn = o
+        ? visningsnamn(personer.find((p) => p.id === o.person_id) ?? { namn: o.person_id, kallas: o.person_id }, jag)
+        : personer.filter((p) => p.roll === 'barn').map((p) => visningsnamn(p, jag)).join(' och ');
       rader.unshift(h('div', { class: 'kh-row' },
         h('span', { class: 'kh-row__text' },
           h('span', { class: 'kh-row__title' }, `${barn} vill`),

@@ -3,7 +3,7 @@
 // { status, data } – Workern gör om det till ett svar.
 
 import {
-  farSvara, forLangText, fragaTill, MAX_RADER, MAX_VAD, nyaSaker, onskanSvar, SVAR, utfall,
+  farSvara, forLangText, kanRosta, fragaTill, MAX_RADER, MAX_VAD, nyaSaker, onskanSvar, SVAR, utfall,
 } from '../public/logik.js';
 
 const MAX_TEXT = 1000;
@@ -117,6 +117,10 @@ export async function svara(db, person, personer, id, kropp, { nu }) {
   if (kommentar === undefined) return fel(400, `Kommentaren får vara högst ${MAX_TEXT} tecken.`);
   if (person.roll === 'foralder') {
     // Föräldrarna: den egna rösten, en rad per förälder och sak, på alla rader (issue 19).
+    // Där barnet sagt nej tas ingen ny röst emot (sidan visar ingen röstknapp), men en
+    // gammal går att ta bort.
+    const medOnskan = { ...sak, onskan: sak.fraga_till === 'barn' && sak.svar !== null ? { svar: sak.svar } : null };
+    if (svar !== null && !kanRosta(person, medOnskan)) return fel(409, 'Barnet har redan sagt nej.');
     if (svar === null) {
       await db.prepare('DELETE FROM rost WHERE sak_id = ? AND person_id = ?').bind(id, person.id).run();
     } else {

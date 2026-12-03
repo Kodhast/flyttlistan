@@ -168,6 +168,9 @@ test('föräldrarna röstar på en föräldrafråga, också den som frågade (is
   assert.deepEqual([nej.data.svar, nej.data.olika, nej.data.roster, nej.data.besvarad], ['nej', false, [], new Date(NU).toISOString()]);
   const per = (await anrop(PER, 'GET', '/api/saker')).data[0];
   assert.deepEqual([per.svar, per.olika, per.roster.length], ['nej', false, 2]);
+  // Efter barnets nej tas ingen ny röst emot, men den egna går att ta bort.
+  assert.equal((await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' })).status, 409);
+  assert.equal((await anrop(PER, 'GET', '/api/saker')).data[0].roster.find((r) => r.person_id === 'per').svar, 'nej');
 
   // Tillbaka till ja: rösterna gäller igen.
   assert.deepEqual((await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' })).data.svar, null);

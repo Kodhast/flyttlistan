@@ -201,7 +201,7 @@ export function radText(sak, jag, personer) {
     const egen = onskanText(sak, jag, personer);
     return roster ? `${egen} · ${roster}` : `${fragade()} · ${egen}`;
   }
-  if (!roster) return sak.skapad_av === jag.id ? fragade() : `${namn(sak.skapad_av)} frågar er`;
+  if (!roster) return `${namn(sak.skapad_av)} frågar er`;
   return sak.svar !== null ? `${namn(sak.skapad_av)} frågade · ${roster}` : roster;
 }
 
