@@ -1,9 +1,12 @@
 # Flyttlistan
 
-Vad barnet får behålla när familjen flyttar. Den som lägger in en sak frågar, den andra sidan
-svarar ja, kanske eller nej: föräldrarna frågar barnet, barnet frågar föräldrarna. På barnets frågor
-röstar varje förälder i `PERSONER` för sig (en ny förälder i listan öppnar alltså avgjorda frågor igen): lika röster avgör, olika röster ligger kvar hos föräldrarna som
-*Ni tycker olika* tills de är överens, och barnet ser bara utfallet.
+Vad barnet får behålla när familjen flyttar. Den som lägger in en sak frågar: föräldrarna frågar
+barnet ("vill du behålla den?"), barnet frågar föräldrarna ("får jag behålla den?"). Varje rad har
+barnets *önskan* och föräldrarnas *röster*: på föräldrarnas frågor är barnets svar önskan, på barnets
+egna frågor är önskan ja. Barnets nej avgör direkt. Annars röstar föräldrarna i `PERSONER`, var för sig
+och på alla rader, också sina egna frågor: en röst räcker, lika röster avgör och olika röster ligger
+kvar hos föräldrarna som *Ni tycker olika* tills de är överens. Barnet ser rösterna först när de
+avgjort raden.
 
 Adress: https://flytt.kodhast.com, bakom samma Google-inloggning (Cloudflare Access) som
 kodhast.com. Bara Chrome, telefonen först.
@@ -13,8 +16,9 @@ kodhast.com. Bara Chrome, telefonen först.
 Så enkelt som möjligt:
 
 - **En Cloudflare Worker** (`src/`) som serverar `public/` och ett litet JSON-API under `/api/`.
-- **En D1-databas** med två tabeller (`migrations/`): `sak`, och `rost` med en röst per förälder och
-  sak på barnets frågor. Utfallet räknas fram ur rösterna (`utfall` i `public/logik.js`).
+- **En D1-databas** med två tabeller (`migrations/`): `sak` (med barnets svar på föräldrarnas frågor),
+  och `rost` med en röst per förälder och sak. Utfallet räknas fram ur önskan och rösterna (`utfall` i
+  `public/logik.js`).
 - **Sidan** (`public/`) är vanlig JavaScript utan ramverk och utan byggsteg. Utseendet kommer från
   [web-ui](https://github.com/Kodhast/web-ui) som låst kopia i `public/vendor/web-ui/`
   (byts med `npm run web-ui -- v3.13.0`) och appens tema i `public/tema.css` (plommon, Outfit).
@@ -26,10 +30,10 @@ Så enkelt som möjligt:
 | API | Vem |
 |---|---|
 | `GET /api/jag` | personen själv och de andra (utan e-post) |
-| `GET /api/saker` | alla; barnets frågor med rösterna (`roster`), utfallet i `svar` och för föräldrarna `olika` – barnet får rösterna först när saken är avgjord |
+| `GET /api/saker` | alla; varje sak med barnets önskan (`onskan`), rösterna (`roster`), utfallet i `svar` och för föräldrarna `olika` – barnet får rösterna först när de avgjort saken |
 | `POST /api/saker` `{ vad, text }` | alla; frågan går till den andra sidan |
 | `POST /api/saker` `{ saker: ["…", …] }` | alla; högst 100 på en gång, allt eller inget, det som redan finns hoppas över |
-| `PUT /api/saker/:id/svar` `{ svar, kommentar }` | den sida frågan ställs till; på barnets frågor är det den egna rösten (`svar: null` tar bort den) |
+| `PUT /api/saker/:id/svar` `{ svar, kommentar }` | barnet på föräldrarnas frågor (önskan); en förälder på alla saker (den egna rösten). `svar: null` tar bort den |
 | `DELETE /api/saker/:id` | den som lade in saken |
 
 ## Kommandon
@@ -71,6 +75,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.9.0 | 2026-12-03 | Föräldrarna röstar på alla rader, också frågor en förälder ställt (issue 19). Barnets svar på en föräldrafråga är en önskan: nej avgör direkt, annars avgör föräldrarnas röster. En förälders röst räcker nu också på barnets frågor; olika röster blir *Ni tycker olika*. Ingen data skrivs om, men föräldrafrågor där barnet sagt ja eller kanske väntar nu på föräldrarna, och barnets frågor där bara en förälder röstat är avgjorda. Rubriken i Att svara på är `N saker att svara på` för föräldrarna. |
 | 0.8.1 | 2026-12-02 | 16 mellan korten i listan (`--kh-space-l`), som i de andra apparna (android-ui #145); avstånden inuti korten är oförändrade. web-ui 3.11.0 → 3.13.0 (`.kh-cards`, radhörn 10 i kort). |
 | 0.8.0 | 2026-12-01 | Skärmbyten som i övriga appar (android-ui #142): Inställningar och Om glider in (`kh-forward`) och listan tillbaka (`kh-back`, pilen och bakåt) via `document.startViewTransition` när webbläsaren kan, annars byts vyn direkt; kontomenyn tonar in och växer. web-ui 3.11.0. |
 | 0.7.1 | 2026-12-01 | Inställningar och Om öppnas som egna vyer, inte ark, som regeln i android-ui #142 säger för rader med ›: toppraden `kh-topbar` med tillbakapil, och adressen `#installningar` eller `#om`, så att bakåt (också Androids) går tillbaka till listan och en direktladdad adress visar vyn. Innehållet är detsamma, med raden "Ny version X finns" i Om. |

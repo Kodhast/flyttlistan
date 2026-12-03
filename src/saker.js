@@ -3,7 +3,7 @@
 // { status, data } – Workern gör om det till ett svar.
 
 import {
-  farSvara, forLangText, fragaTill, MAX_RADER, MAX_VAD, nyaSaker, rostas, SVAR, utfall,
+  farSvara, forLangText, fragaTill, MAX_RADER, MAX_VAD, nyaSaker, onskanSvar, SVAR, utfall,
 } from '../public/logik.js';
 
 const MAX_TEXT = 1000;
@@ -19,25 +19,33 @@ function rensaText(varde, max) {
 const fel = (status, meddelande) => ({ status, data: { fel: meddelande } });
 
 /**
- * Saken som personen ser den, med sakens egna röster (`roster`, redan bara för saken). Barnets frågor får rösterna (`roster`), utfallet i `svar`
- * och, för föräldrarna, `olika`. Barnet ser rösterna först när saken är avgjord.
+ * Saken som personen ser den (issue 19): barnets önskan (`onskan`, på föräldrarnas frågor),
+ * föräldrarnas röster (`roster`, redan bara för saken), utfallet i `svar` och, för föräldrarna,
+ * `olika`. Barnet ser rösterna först när rösterna avgjort saken.
  */
 export function visa(sak, roster, person, personer) {
-  if (!rostas(sak)) return sak;
   const foraldrar = new Set(personer.filter((p) => p.roll === 'foralder').map((p) => p.id));
   const egna = roster
     .filter((r) => foraldrar.has(r.person_id))
     .map(({ person_id, svar, kommentar, tid }) => ({ person_id, svar, kommentar, tid }));
-  const { svar, olika } = utfall(egna, personer);
+  const onskan = sak.fraga_till === 'barn' && sak.svar !== null
+    ? { person_id: sak.svarad_av, svar: sak.svar, kommentar: sak.kommentar, tid: sak.besvarad }
+    : null;
+  const ny = { ...sak, onskan };
+  const { svar, olika } = utfall(egna, personer, onskanSvar(ny));
+  const avgjortAvBarnet = onskanSvar(ny) === 'nej';
   const forelder = person.roll === 'foralder';
+  let besvarad = null;
+  if (avgjortAvBarnet) besvarad = onskan.tid;
+  else if (svar !== null) besvarad = [onskan?.tid, ...egna.map((r) => r.tid)].filter(Boolean).sort().at(-1);
   return {
-    ...sak,
+    ...ny,
     svar,
     kommentar: null,
     svarad_av: null,
-    besvarad: svar === null ? null : egna.map((r) => r.tid).sort().at(-1),
+    besvarad,
     olika: forelder && olika,
-    roster: forelder || svar !== null ? egna : [],
+    roster: forelder || (svar !== null && !avgjortAvBarnet) ? egna : [],
   };
 }
 
@@ -50,8 +58,8 @@ export async function listaSaker(db, person, personer) {
   return { status: 200, data: saker.map((s) => visa(s, perSak.get(s.id) ?? [], person, personer)) };
 }
 
-/** En ny sak som den som lade in den ser den: barnets frågor har inga röster än. */
-const somNy = (sak) => (rostas(sak) ? { ...sak, olika: false, roster: [] } : sak);
+/** En ny sak som den som lade in den ser den: inget svar och inga röster än. */
+const somNy = (sak) => ({ ...sak, onskan: null, olika: false, roster: [] });
 
 export async function laggTill(db, person, kropp, { nu, id }) {
   const vad = rensaText(kropp?.vad, MAX_VAD);
@@ -107,8 +115,8 @@ export async function svara(db, person, personer, id, kropp, { nu }) {
   if (svar !== null && !SVAR.includes(svar)) return fel(400, 'Svaret ska vara ja, kanske eller nej.');
   const kommentar = rensaText(kropp?.kommentar, MAX_TEXT);
   if (kommentar === undefined) return fel(400, `Kommentaren får vara högst ${MAX_TEXT} tecken.`);
-  if (rostas(sak)) {
-    // Barnets frågor: personens egen röst, en rad per förälder och sak.
+  if (person.roll === 'foralder') {
+    // Föräldrarna: den egna rösten, en rad per förälder och sak, på alla rader (issue 19).
     if (svar === null) {
       await db.prepare('DELETE FROM rost WHERE sak_id = ? AND person_id = ?').bind(id, person.id).run();
     } else {
@@ -117,15 +125,17 @@ export async function svara(db, person, personer, id, kropp, { nu }) {
         + 'ON CONFLICT (sak_id, person_id) DO UPDATE SET svar = excluded.svar, kommentar = excluded.kommentar, tid = excluded.tid',
       ).bind(id, person.id, svar, kommentar, nu).run();
     }
-    const { results } = await db.prepare('SELECT * FROM rost WHERE sak_id = ? ORDER BY tid, person_id').bind(id).all();
-    return { status: 200, data: visa(sak, results, person, personer) };
+  } else {
+    // Barnet: önskan på föräldrarnas frågor.
+    const ny = svar === null
+      ? { svar: null, kommentar: null, svarad_av: null, besvarad: null }
+      : { svar, kommentar, svarad_av: person.id, besvarad: nu };
+    await db.prepare('UPDATE sak SET svar = ?, kommentar = ?, svarad_av = ?, besvarad = ? WHERE id = ?')
+      .bind(ny.svar, ny.kommentar, ny.svarad_av, ny.besvarad, id).run();
+    Object.assign(sak, ny);
   }
-  const ny = svar === null
-    ? { ...sak, svar: null, kommentar: null, svarad_av: null, besvarad: null }
-    : { ...sak, svar, kommentar, svarad_av: person.id, besvarad: nu };
-  await db.prepare('UPDATE sak SET svar = ?, kommentar = ?, svarad_av = ?, besvarad = ? WHERE id = ?')
-    .bind(ny.svar, ny.kommentar, ny.svarad_av, ny.besvarad, id).run();
-  return { status: 200, data: ny };
+  const { results } = await db.prepare('SELECT * FROM rost WHERE sak_id = ? ORDER BY tid, person_id').bind(id).all();
+  return { status: 200, data: visa(sak, results, person, personer) };
 }
 
 export async function radera(db, person, id) {

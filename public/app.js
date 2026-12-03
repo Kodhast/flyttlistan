@@ -3,12 +3,12 @@
 // logik.js; utseendet kommer från web-ui (vendor/web-ui) och tema.css.
 
 import {
-  attSvaraPa, delaRader, farSvara, fleraText, forLangRad, forLangText, fragan, fragarText, googleBild, grupper,
-  mittSvar, nyaSaker, nyFragaText, nyKnappText, pill, radText, ROST, rostas, rostText, rubrikAttSvara, rubrikLista, svarAvRost,
+  attSvaraPa, delaRader, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper,
+  mittSvar, nyaSaker, nyFragaText, nyKnappText, kanRosta, pill, radText, ROST, rostText, rubrikAttSvara, rubrikLista, svarAvRost,
   tillagdaText, skarmbytesTyp, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.8.1';
+export const VERSION = '0.9.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
 const $ = (id) => document.getElementById(id);
@@ -129,6 +129,9 @@ async function radera() {
 
 const IKONER = 'vendor/web-ui/icons.svg';
 
+/** "ja" som "Ja". */
+const stor = (svar) => svar[0].toUpperCase() + svar.slice(1);
+
 /** Röstknappen (kh-vote ur web-ui) visar ett svar; ikonen följer data-vote. */
 function visaRost(knapp, svar) {
   const rost = ROST[svar] ?? '';
@@ -191,17 +194,16 @@ function rad(sak) {
     h('span', { class: 'kh-row__title' }, sak.vad),
     h('span', { class: 'kh-row__subtitle' }, radText(sak, lage.jag, lage.personer)));
   const klass = `kh-row${sak.svar === 'nej' ? ' kh-row--inactive' : ''}`;
-  // Det jag svarar på får röstknappen sist på raden (issue 12); raden är då ingen knapp själv.
-  if (farSvara(lage.jag, sak)) {
-    const oppna = (e) => { if (!e.target.closest('.kh-vote')) oppnaSak(sak); };
-    return h('div', {
+  // Det jag svarar på får röstknappen sist på raden (issue 12, 19); raden är då ingen knapp själv.
+  const oppna = (e) => { if (!e.target.closest('.kh-vote')) oppnaSak(sak); };
+  const el = kanRosta(lage.jag, sak)
+    ? h('div', {
       class: `${klass} kh-row--clickable`, tabindex: '0', role: 'button',
       onClick: oppna,
       onKeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); oppnaSak(sak); } },
-    }, text, h('span', { class: 'kh-row__trailing' }, rostKnapp(sak)));
-  }
-  const el = h('button', { class: klass, type: 'button', onClick: () => oppnaSak(sak) },
-    text, h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
+    }, text, h('span', { class: 'kh-row__trailing' }, rostKnapp(sak)))
+    : h('button', { class: klass, type: 'button', onClick: () => oppnaSak(sak) },
+      text, h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
   if (sak.skapad_av !== lage.jag.id) return el;
   // Den som lade in saken kan svepa bort den; Radera finns också synligt i arket.
   const svep = h('kh-swipe', { label: 'Radera' }, el);
@@ -275,27 +277,37 @@ function fyllSak(sak) {
   }
   const { jag, personer } = lage;
   $('sak-rubrik').textContent = sak.vad;
-  $('sak-fraga').textContent = sak.skapad_av === jag.id
-    ? `Du frågade: ${fragan(sak)}` : fragarText(sak, jag, personer);
+  $('sak-fraga').textContent = fragarText(sak, jag, personer);
   $('sak-text').textContent = sak.text ?? '';
   $('sak-text').hidden = !sak.text;
-  const svarar = farSvara(jag, sak);
-  const roster = svarar && rostas(sak);
+  const svarar = kanRosta(jag, sak);
+  // Föräldrarna ser barnets önskan och varje förälders röst (issue 10, 19).
+  const roster = svarar && jag.roll === 'foralder';
   $('sak-roster').hidden = !roster;
   if (roster) {
     $('roster-rubrik').textContent = sak.olika ? 'SVAREN · NI TYCKER OLIKA' : 'SVAREN';
-    $('roster-rader').replaceChildren(...personer.filter((p) => p.roll === 'foralder').map((p) => {
+    const markering = (namn, svar) => h('span', { class: 'kh-row__trailing' },
+      h('span', { class: 'kh-vote-mark', role: 'img', 'data-vote': ROST[svar], 'aria-label': `${namn}: ${stor(svar)}` },
+        ikon(`${IKONER}#vote-${ROST[svar]}`)));
+    const rader = personer.filter((p) => p.roll === 'foralder').map((p) => {
       const r = sak.roster.find((x) => x.person_id === p.id);
       const namn = p.id === jag.id ? 'Du' : visningsnamn(p, jag);
-      const ord = r ? r.svar[0].toUpperCase() + r.svar.slice(1) : null;
       return h('div', { class: 'kh-row' },
         h('span', { class: 'kh-row__text' },
           h('span', { class: 'kh-row__title' }, namn),
-          h('span', { class: 'kh-row__subtitle' }, r ? (r.kommentar ? `${ord} – ${r.kommentar}` : ord) : 'Inte svarat')),
-        r ? h('span', { class: 'kh-row__trailing' },
-          h('span', { class: 'kh-vote-mark', role: 'img', 'data-vote': ROST[r.svar], 'aria-label': `${namn}: ${ord}` },
-            ikon(`${IKONER}#vote-${ROST[r.svar]}`))) : null);
-    }));
+          h('span', { class: 'kh-row__subtitle' }, r ? (r.kommentar ? `${stor(r.svar)} – ${r.kommentar}` : stor(r.svar)) : 'Inte svarat')),
+        r ? markering(namn, r.svar) : null);
+    });
+    if (sak.fraga_till === 'barn') {
+      const o = sak.onskan;
+      const barn = personer.filter((p) => p.roll === 'barn').map((p) => visningsnamn(p, jag)).join(' och ');
+      rader.unshift(h('div', { class: 'kh-row' },
+        h('span', { class: 'kh-row__text' },
+          h('span', { class: 'kh-row__title' }, `${barn} vill`),
+          h('span', { class: 'kh-row__subtitle' }, o ? (o.kommentar ? `${stor(o.svar)} – ${o.kommentar}` : stor(o.svar)) : 'Inte svarat')),
+        o ? markering(barn, o.svar) : null));
+    }
+    $('roster-rader').replaceChildren(...rader);
   }
   $('sak-svara').hidden = !svarar;
   $('sak-svaret').hidden = svarar;
