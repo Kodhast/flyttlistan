@@ -5,7 +5,9 @@ barnet ("vill du behålla den?"), barnet frågar föräldrarna ("får jag behål
 barnets *önskan* och föräldrarnas *röster*: på föräldrarnas frågor är barnets svar önskan, på barnets
 egna frågor är önskan ja. Barnets nej avgör direkt. Annars röstar föräldrarna i `PERSONER`, var för sig
 och på alla rader, också sina egna frågor: en röst räcker, lika röster avgör och olika röster ligger
-kvar hos föräldrarna som *Ni tycker olika* tills de är överens. Barnet ser rösterna först när de
+kvar hos föräldrarna som *Ni tycker olika* tills de är överens. En rad ligger i en förälders *Att svara på* tills
+föräldern röstat, också innan barnet svarat och när den andras röst redan avgjort den – utom där
+barnet sagt nej och förälderns egna frågor. Barnet ser rösterna först när de
 avgjort raden.
 
 Adress: https://flytt.kodhast.com, bakom samma Google-inloggning (Cloudflare Access) som
@@ -84,6 +86,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.12.0 | 2026-12-05 | Den andra föräldern får allt den inte röstat på (issue 25, Mats val): en rad ligger i *Att svara på* tills föräldern själv röstat, också innan barnet svarat och när den första rösten redan avgjort raden. Inte där barnet sagt nej, och inte ens egna frågor. Utfallet är oförändrat: en röst räcker, och den andras röst kan ge *Ni tycker olika*. Ingen data skrivs om. |
 | 0.11.0 | 2026-12-05 | Bilder redan när en sak läggs till (Mats prov på telefonen): arket Ny sak har *Bilder* med *Ta foto* och *Välj bild*; bilderna skickas när saken finns, och syns inte när flera rader läggs in på en gång. Kameran i båda arken är en egen ruta, *Ta foto* (`capture`), bredvid *Välj bild* (galleriet, flera på en gång): med bara ett fält som tog flera bilder öppnade Chrome på Android bildväljaren utan kameraval. |
 | 0.10.0 | 2026-12-05 | Bilder på varje sak (issue 22), från kameran eller galleriet: rutan *Lägg till* i arket öppnar Androids väljare. Telefonen skalar ner bilden till högst 1600 px som JPEG, och bilden läggs i R2 (`flyttlistan-bilder`, migrering 0003). Raden i Hela listan visar den första bilden och antalet; ett tryck på en bild i arket visar den i full storlek, med svep mellan bilderna och papperskorgen för den som lade upp den. Alla får lägga till, högst 6 per sak; en raderad sak tar sina bilder med sig. |
 | 0.9.1 | 2026-12-03 | Varje rad i Hela listan är ett eget kort (`kh-card` runt raden) med djupets skugga, för föräldrar och barn, med och utan röstknapp och svep. Förut hade bara rader som går att svepa bort kortets yta, och ingen hade skugga. |

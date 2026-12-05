@@ -207,7 +207,7 @@ test('mitt svar: förälderns egen röst, barnets önskan', () => {
   assert.deepEqual(mittSvar(g, PER), { svar: 'nej', kommentar: null });
 });
 
-test('Att svara på för föräldrarna: rader barnet vill ha som inte är avgjorda, kanske och olika', () => {
+test('Att svara på för föräldrarna: det jag inte röstat på, ej avgjort, kanske och olika', () => {
   const saker = [
     fraga({ id: 'ingen' }),
     fraga({ id: 'eva-ja', svar: 'ja', roster: [rost('eva', 'ja')] }),
@@ -219,10 +219,15 @@ test('Att svara på för föräldrarna: rader barnet vill ha som inte är avgjor
     foraldrafraga({ id: 'onskan-nej', svar: 'nej', onskan: onskan('nej') }),
     foraldrafraga({ id: 'avgjord', svar: 'ja', onskan: onskan('ja'), roster: [rost('eva', 'ja')] }),
   ];
-  const vantar = ['ingen', 'olika', 'onskan-ja', 'onskan-kanske', 'per-kanske'];
-  assert.deepEqual(attSvaraPa(saker, PER).map((s) => s.id).sort(), vantar);
-  assert.deepEqual(attSvaraPa(saker, EVA).map((s) => s.id).sort(), vantar);
-  assert.deepEqual(vantarPaMig(saker, PER).map((s) => s.id).sort(), ['ingen', 'olika', 'onskan-ja', 'onskan-kanske']);
+  // Per har inte röstat och inte frågat: också Evas fråga innan barnet svarat (utan-onskan) och
+  // rader Evas röst redan avgjort (eva-ja, avgjord) ligger hos honom tills han röstat (issue 25).
+  assert.deepEqual(attSvaraPa(saker, PER).map((s) => s.id).sort(),
+    ['avgjord', 'eva-ja', 'ingen', 'olika', 'onskan-ja', 'onskan-kanske', 'per-kanske', 'utan-onskan']);
+  // Eva: inte sin egen fråga innan barnet svarat, inte det hon redan röstat på och som är avgjort.
+  assert.deepEqual(attSvaraPa(saker, EVA).map((s) => s.id).sort(),
+    ['ingen', 'olika', 'onskan-ja', 'onskan-kanske', 'per-kanske']);
+  assert.deepEqual(vantarPaMig(saker, PER).map((s) => s.id).sort(),
+    ['avgjord', 'eva-ja', 'ingen', 'olika', 'onskan-ja', 'onskan-kanske', 'utan-onskan']);
   // Barnets kanske ligger kvar hos barnet tills föräldrarna avgjort.
   assert.deepEqual(attSvaraPa(saker, KLARA).map((s) => s.id), ['onskan-kanske', 'utan-onskan']);
 });
