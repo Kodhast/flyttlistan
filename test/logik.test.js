@@ -57,7 +57,7 @@ test('Att svara på för barnet: obesvarat och kanske till mig, äldst först', 
 
 test('Hela listan grupperas utan tomma grupper', () => {
   const g = grupper([sak({ id: 'x', svar: 'ja' }), sak({ id: 'y' }), sak({ id: 'z', svar: 'ja' })]);
-  assert.deepEqual(g.map((x) => [x.rubrik, x.saker.length]), [['Väntar på svar', 1], ['Följer med', 2]]);
+  assert.deepEqual(g.map((x) => [x.rubrik, x.saker.length]), [['Väntar på svar', 1], ['Stannar kvar', 2]]);
   assert.equal(rubrikLista([sak(), sak({ svar: 'nej' })]), '2 saker · 1 väntar på svar');
   assert.equal(rubrikLista([]), 'Inget i listan än');
 });

@@ -175,8 +175,8 @@ export function grupper(saker) {
     { id: 'vantar', rubrik: 'Väntar på svar', saker: saker.filter((s) => s.svar === null && !s.olika) },
     { id: 'olika', rubrik: 'Ni tycker olika', saker: saker.filter((s) => s.olika) },
     { id: 'kanske', rubrik: 'Kanske', saker: saker.filter((s) => s.svar === 'kanske') },
-    { id: 'ja', rubrik: 'Följer med', saker: saker.filter((s) => s.svar === 'ja') },
-    { id: 'nej', rubrik: 'Följer inte med', saker: saker.filter((s) => s.svar === 'nej') },
+    { id: 'ja', rubrik: 'Stannar kvar', saker: saker.filter((s) => s.svar === 'ja') },
+    { id: 'nej', rubrik: 'Följer med', saker: saker.filter((s) => s.svar === 'nej') },
   ];
   return g.filter((x) => x.saker.length);
 }
