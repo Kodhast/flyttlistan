@@ -8,7 +8,7 @@ import {
   tillagdaText, skarmbytesTyp, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.12.0';
+export const VERSION = '0.13.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null, laddar: new Map() };
 const $ = (id) => document.getElementById(id);
@@ -102,6 +102,46 @@ async function laggTillFlera(vadLista) {
   lage.saker = [...saker, ...lage.saker];
   rita();
   return saker.length;
+}
+
+// ---- Ändra (issue 27) -----------------------------------------------------
+
+function visaAndraFel(text) {
+  const stod = $('andra-stod');
+  stod.textContent = text ?? '';
+  stod.hidden = !text;
+  stod.classList.toggle('kh-field__support--error', Boolean(text));
+  const vad = $('form-andra').elements.titel;
+  if (text) vad.setAttribute('aria-invalid', 'true');
+  else vad.removeAttribute('aria-invalid');
+}
+
+function oppnaAndra(sak) {
+  const f = $('form-andra').elements;
+  f.titel.value = sak.vad;
+  f.mer.value = sak.text ?? '';
+  visaAndraFel(null);
+  $('dialog-andra').showModal();
+}
+
+async function sparaAndring() {
+  const sak = lage.saker.find((s) => s.id === lage.oppen);
+  if (!sak) { $('dialog-andra').close(); return; }
+  const f = $('form-andra').elements;
+  const knapp = $('andra-spara');
+  knapp.setAttribute('aria-busy', 'true');
+  try {
+    const ny = await api('PATCH', `/api/saker/${sak.id}`, { vad: f.titel.value, text: f.mer.value });
+    lage.saker = lage.saker.map((s) => (s.id === ny.id ? ny : s));
+    $('dialog-andra').close();
+    rita();
+    meddela('Ändrat');
+  } catch (e) {
+    visaAndraFel(e.message);
+    f.titel.focus();
+  } finally {
+    knapp.removeAttribute('aria-busy');
+  }
 }
 
 let attRadera = null;
@@ -512,6 +552,7 @@ function fyllSak(sak) {
   $('sak-svaret').hidden = svarar;
   if (!svarar) $('sak-svaret').textContent = sak.svar === null ? 'Inget svar än.' : radText(sak, jag, personer);
   $('sak-radera').hidden = sak.skapad_av !== jag.id;
+  $('sak-andra').hidden = $('sak-radera').hidden;
   $('sak-stang').hidden = svarar;
   $('sak-fot').hidden = $('sak-radera').hidden && $('sak-stang').hidden;
 }
@@ -630,7 +671,7 @@ function koppla() {
     });
   }
   $('ny').addEventListener('click', oppnaNy);
-  for (const id of ['ark-ny', 'ark-sak', 'dialog-radera', 'dialog-ta-bort-bild']) stangVidSlojan($(id));
+  for (const id of ['ark-ny', 'ark-sak', 'dialog-andra', 'dialog-radera', 'dialog-ta-bort-bild']) stangVidSlojan($(id));
 
   // Bilderna (issue 22).
   for (const id of ['bild-fil', 'bild-kamera']) {
@@ -701,6 +742,13 @@ function koppla() {
     const sak = lage.saker.find((s) => s.id === lage.oppen);
     if (sak) fragaRadera(sak);
   });
+  $('sak-andra').addEventListener('click', () => {
+    const sak = lage.saker.find((s) => s.id === lage.oppen);
+    if (sak) oppnaAndra(sak);
+  });
+  $('form-andra').elements.titel.addEventListener('input', () => visaAndraFel(null));
+  $('form-andra').addEventListener('submit', (e) => { e.preventDefault(); sparaAndring(); });
+  $('andra-avbryt').addEventListener('click', () => $('dialog-andra').close());
   $('radera-avbryt').addEventListener('click', () => $('dialog-radera').close());
   $('radera-ja').addEventListener('click', radera);
 

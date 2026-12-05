@@ -284,6 +284,34 @@ test('bara den som lade in saken kan radera den', async () => {
   assert.equal((await anrop(PER, 'DELETE', '/api/saker/sak-1')).status, 204);
 });
 
+test('den som lade in saken ändrar titel och text, och svaren ligger kvar (issue 27)', async () => {
+  await anrop(PER, 'POST', '/api/saker', { vad: 'Gitaren', text: 'Den gamla' });
+  await anrop(PER, 'POST', '/api/saker', { vad: 'Sittsäcken' });
+  await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja', kommentar: 'Jag spelar' });
+  await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
+  const r = await anrop(PER, 'PATCH', '/api/saker/sak-1', { vad: '  Gitarren ', text: '' });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.data.vad, r.data.text, r.data.svar, r.data.onskan.kommentar], ['Gitarren', null, 'ja', 'Jag spelar']);
+  assert.deepEqual(r.data.roster.map((x) => x.person_id), ['eva']);
+  const lista = (await anrop(KLARA, 'GET', '/api/saker')).data.find((s) => s.id === 'sak-1');
+  assert.deepEqual([lista.vad, lista.svar], ['Gitarren', 'ja']);
+});
+
+test('bara den som lade in saken kan ändra den, och inte till en titel som redan finns', async () => {
+  await anrop(PER, 'POST', '/api/saker', { vad: 'Gitarren' });
+  await anrop(PER, 'POST', '/api/saker', { vad: 'Sittsäcken' });
+  assert.equal((await anrop(EVA, 'PATCH', '/api/saker/sak-1', { vad: 'Gitarr' })).status, 403);
+  assert.equal((await anrop(KLARA, 'PATCH', '/api/saker/sak-1', { vad: 'Gitarr' })).status, 403);
+  assert.equal((await anrop(PER, 'PATCH', '/api/saker/saknas', { vad: 'Gitarr' })).status, 404);
+  assert.equal((await anrop(PER, 'PATCH', '/api/saker/sak-1', { vad: '  ' })).status, 400);
+  assert.equal((await anrop(PER, 'PATCH', '/api/saker/sak-1', { vad: 'x'.repeat(201) })).status, 400);
+  assert.equal((await anrop(PER, 'PATCH', '/api/saker/sak-1', { vad: 'Gitarr', text: 'x'.repeat(1001) })).status, 400);
+  const dubblett = await anrop(PER, 'PATCH', '/api/saker/sak-1', { vad: 'sittsäcken ' });
+  assert.deepEqual([dubblett.status, dubblett.data.fel], [409, 'sittsäcken finns redan i listan.']);
+  // Samma titel med annat skiftläge på saken själv går bra.
+  assert.equal((await anrop(PER, 'PATCH', '/api/saker/sak-1', { vad: 'GITARREN' })).data.vad, 'GITARREN');
+});
+
 test('lokalt väljer LOKAL_SOM personen, men bara på localhost', async () => {
   env.LOKAL_SOM = 'klara';
   const lokalt = await hantera(new Request('http://localhost:8787/api/jag'), env, { nu: NU, fetchFn });

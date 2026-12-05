@@ -145,6 +145,23 @@ for (const tema of ['light', 'dark']) {
     await page.waitForTimeout(150);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);
+    if (som === 'klara') {
+      // Ändra (issue 27): arket för en egen sak och dialogen, också med en titel som redan finns.
+      await page.locator('#innehall .kh-row', { hasText: 'Affischerna i hallen' }).locator('.kh-row__title').click();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(UT, `${som}-sak-egen.${namn}.png`) });
+      await page.click('#sak-andra');
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(UT, `${som}-andra.${namn}.png`) });
+      await page.fill('#form-andra [name=titel]', 'Gitarren');
+      await page.click('#andra-spara');
+      await page.waitForSelector('#andra-stod:not([hidden])');
+      await page.screenshot({ path: path.join(UT, `${som}-andra-finns.${namn}.png`) });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+    }
     if (som === 'per') {
       await page.click('#innehall .kh-row:has-text("Studsmattan")');
       await page.waitForTimeout(300);
