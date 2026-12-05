@@ -235,7 +235,13 @@
   padding: 0; border: 0; border-radius: var(--kh-radius-small-tile);
   background: var(--kh-surface-variant); color: var(--kh-primary); font: var(--kh-type-caption); cursor: pointer;
 }
+.bildruta { position: relative; }
 .bildruta img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.bildruta__bort {
+  position: absolute; inset-block-start: var(--kh-space-xs); inset-inline-end: var(--kh-space-xs);
+  inline-size: 32px; block-size: 32px; min-inline-size: 0; min-block-size: 0;
+  background: var(--bildvy-bakgrund); color: var(--bildvy-text); opacity: 0.85;
+}
 .bildruta--ny { background: transparent; border: 1.5px dashed var(--kh-outline); }
 .bildruta--ny svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); }
 .bildruta--laddar { color: var(--kh-on-surface-variant); cursor: default; }

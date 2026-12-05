@@ -8,7 +8,7 @@ import {
   tillagdaText, skarmbytesTyp, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.10.0';
+export const VERSION = '0.11.0';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null, laddar: new Map() };
 const $ = (id) => document.getElementById(id);
@@ -93,6 +93,7 @@ async function laggTill(vad, text) {
   const sak = await api('POST', '/api/saker', { vad, text });
   lage.saker = [sak, ...lage.saker];
   rita();
+  return sak;
 }
 
 /** Flera på en gång; svarar med hur många som lades till. */
@@ -217,11 +218,51 @@ function fyllBildrad(sak) {
     const prickar = h('kh-dots', { bouncing: true }, h('i'), h('i'));
     rutor.push(h('div', { class: 'bildruta bildruta--laddar', role: 'status' }, prickar, 'Laddar upp'));
   }
-  if (kanLaggaTillBild({ bilder: [...bilder, ...Array(laddar)] })) {
-    rutor.push(h('button', { class: 'bildruta bildruta--ny', type: 'button', onClick: () => $('bild-fil').click() },
-      ikon('#i-kamera'), 'Lägg till'));
-  }
+  if (kanLaggaTillBild({ bilder: [...bilder, ...Array(laddar)] })) rutor.push(...tillaggsrutor('sak'));
   $('bildrad').replaceChildren(...rutor);
+}
+
+/**
+ * Var de valda bilderna hamnar: 'sak' är arket för en sak som finns, 'ny' arket Ny sak.
+ * Två fält: Ta foto öppnar kameran (capture); Välj bild galleriet, där flera går. Ett fält med
+ * multiple öppnar på nyare Android bara bildväljaren, utan kamera.
+ */
+let bildMal = 'sak';
+
+function tillaggsrutor(mal) {
+  const valj = (falt) => () => { bildMal = mal; $(falt).click(); };
+  return [
+    h('button', { class: 'bildruta bildruta--ny', type: 'button', onClick: valj('bild-kamera') },
+      ikon('#i-kamera'), 'Ta foto'),
+    h('button', { class: 'bildruta bildruta--ny', type: 'button', onClick: valj('bild-fil') },
+      ikon(`${IKONER}#add`), 'Välj bild'),
+  ];
+}
+
+/** Bilderna i arket Ny sak, valda men inte skickade: { fil, url }. */
+let nyaBilder = [];
+
+function fyllNyaBilder() {
+  const rutor = nyaBilder.map((b, i) => h('div', { class: 'bildruta' },
+    h('img', { src: b.url, alt: '' }),
+    h('button', {
+      class: 'kh-icon-btn bildruta__bort', type: 'button', 'aria-label': `Ta bort bild ${i + 1}`,
+      onClick: () => { URL.revokeObjectURL(b.url); nyaBilder.splice(i, 1); fyllNyaBilder(); },
+    }, ikon(`${IKONER}#close`))));
+  if (nyaBilder.length < MAX_BILDER) rutor.push(...tillaggsrutor('ny'));
+  $('ny-bildrad').replaceChildren(...rutor);
+}
+
+function valjNyaBilder(filer) {
+  const plats = MAX_BILDER - nyaBilder.length;
+  if (filer.length > plats) meddela(`Högst ${MAX_BILDER} bilder per sak.`);
+  nyaBilder.push(...filer.slice(0, plats).map((fil) => ({ fil, url: URL.createObjectURL(fil) })));
+  fyllNyaBilder();
+}
+
+function tomNyaBilder() {
+  for (const b of nyaBilder) URL.revokeObjectURL(b.url);
+  nyaBilder = [];
 }
 
 let bildvy = { sakId: null, index: 0 };
@@ -499,6 +540,7 @@ function nyLage() {
   const forLang = forLangRad(rader);
   const { nya, overhoppade } = nyaSaker(rader, lage.saker);
   $('ny-mer').hidden = flera;
+  $('ny-bilder').hidden = flera;
   const stod = $('vad-stod');
   stod.classList.toggle('kh-field__support--error', Boolean(forLang));
   if (forLang) f.vad.setAttribute('aria-invalid', 'true');
@@ -511,6 +553,8 @@ function nyLage() {
 
 function oppnaNy() {
   $('form-ny').reset();
+  tomNyaBilder();
+  fyllNyaBilder();
   $('ny-forklaring').textContent = nyFragaText(lage.jag, lage.personer);
   nyLage();
   $('ark-ny').showModal();
@@ -589,11 +633,15 @@ function koppla() {
   for (const id of ['ark-ny', 'ark-sak', 'dialog-radera', 'dialog-ta-bort-bild']) stangVidSlojan($(id));
 
   // Bilderna (issue 22).
-  $('bild-fil').addEventListener('change', (e) => {
-    const filer = [...e.target.files];
-    e.target.value = '';
-    if (lage.oppen && filer.length) laddaUppBilder(lage.oppen, filer);
-  });
+  for (const id of ['bild-fil', 'bild-kamera']) {
+    $(id).addEventListener('change', (e) => {
+      const filer = [...e.target.files];
+      e.target.value = '';
+      if (!filer.length) return;
+      if (bildMal === 'ny') valjNyaBilder(filer);
+      else if (lage.oppen) laddaUppBilder(lage.oppen, filer);
+    });
+  }
   $('bildvy-stang').addEventListener('click', () => $('bildvy').close());
   $('bildvy-bilder').addEventListener('scroll', () => {
     const ram = $('bildvy-bilder');
@@ -622,9 +670,12 @@ function koppla() {
         $('ark-ny').close();
         meddela(n ? tillagdaText(n) : 'Allt finns redan i listan');
       } else {
-        await laggTill(f.vad.value, f.text.value);
+        const sak = await laggTill(f.vad.value, f.text.value);
+        const bilder = nyaBilder.map((b) => b.fil);
         $('ark-ny').close();
         meddela(`${f.vad.value.trim()} är tillagd`);
+        // Bilderna skickas när saken finns; rutan Laddar upp syns i sakens ark under tiden.
+        if (bilder.length) laddaUppBilder(sak.id, bilder);
       }
     } catch (fel) {
       meddela(fel.message);

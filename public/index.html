@@ -34,7 +34,7 @@
     <span class="kh-header__name">Flyttlistan</span>
     <span class="kh-header__version" id="version"></span>
     <div class="kh-header__trailing">
-      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.10.0" version-url="version.json"></kh-account-menu>
+      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.11.0" version-url="version.json"></kh-account-menu>
     </div>
     <h1 class="kh-header__title"><kh-dots id="prickar" bouncing><i></i><i></i></kh-dots><span id="rubrik">Att svara på</span></h1>
     <p class="kh-header__subtitle" id="underrubrik">&nbsp;</p>
@@ -104,6 +104,12 @@
       <label class="kh-field"><textarea class="kh-field__input" name="text" placeholder=" " maxlength="1000"></textarea><span class="kh-field__label">Något mer? (valfritt)</span></label>
       <p class="kh-field__support" id="ny-forklaring"></p>
     </div>
+    <!-- Bilder redan när saken läggs till (Mats 2026-12-05); de skickas när saken finns.
+         Bara för en sak i taget: med flera rader är det oklart vilken sak bilden hör till. -->
+    <div class="sak-bilder" id="ny-bilder">
+      <span class="kh-text-caption">BILDER</span>
+      <div class="bildrad" id="ny-bildrad"></div>
+    </div>
     <button class="kh-btn kh-btn--primary kh-btn--block" type="submit" id="ny-skicka">Fråga</button>
   </form>
 </dialog>
@@ -113,12 +119,14 @@
     <h2 class="kh-sheet__title" id="sak-rubrik"></h2>
     <p class="kh-sheet__subtitle" id="sak-fraga"></p>
     <p class="kh-text-body ark-text" id="sak-text"></p>
-    <!-- Bilderna (issue 22): alla får lägga till. Filfältet utan capture ger Androids väljare
-         med både kamera och galleri. -->
+    <!-- Bilderna (issue 22): alla får lägga till. Två fält: Ta foto öppnar kameran direkt
+         (capture), Välj bild galleriet. Ett fält med multiple öppnar på nyare Android bara
+         bildväljaren, utan kamera. -->
     <div class="sak-bilder">
       <span class="kh-text-caption">BILDER</span>
       <div class="bildrad" id="bildrad"></div>
       <input type="file" id="bild-fil" accept="image/*" multiple hidden>
+      <input type="file" id="bild-kamera" accept="image/*" capture="environment" hidden>
     </div>
     <!-- Barnets frågor: varje förälders röst (issue 10). -->
     <div class="sak-roster" id="sak-roster" hidden>
