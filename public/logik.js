@@ -41,16 +41,16 @@ export const onskanSvar = (sak) => (sak.fraga_till === 'foraldrar' ? 'ja' : sak.
 const foraldrarIds = (personer) => personer.filter((p) => p.roll === 'foralder').map((p) => p.id);
 
 /**
- * Utfallet: utan önskan väntar raden på barnet, och barnets nej avgör. Annars avgör
- * föräldrarnas röster: en räcker, flera lika ger det svaret, olika ger { olika: true }, och
- * utan röst väntar raden på föräldrarna. Bara nuvarande föräldrars röster räknas.
+ * Utfallet: ett nej avgör, vem som än satt det – barnets önskan eller en förälders röst, också
+ * innan barnet svarat (Mats val). Annars väntar raden utan önskan på barnet, och föräldrarnas
+ * röster avgör: en räcker, flera lika ger det svaret, olika (ja och kanske) ger { olika: true },
+ * och utan röst väntar raden på föräldrarna. Bara nuvarande föräldrars röster räknas.
  */
 export function utfall(roster, personer, onskan = 'ja') {
-  if (onskan === null) return { svar: null, olika: false };
-  if (onskan === 'nej') return { svar: 'nej', olika: false };
   const ids = foraldrarIds(personer);
   const giltiga = roster.filter((r) => ids.includes(r.person_id));
-  if (!giltiga.length) return { svar: null, olika: false };
+  if (onskan === 'nej' || giltiga.some((r) => r.svar === 'nej')) return { svar: 'nej', olika: false };
+  if (onskan === null || !giltiga.length) return { svar: null, olika: false };
   const { svar } = giltiga[0];
   return giltiga.every((r) => r.svar === svar) ? { svar, olika: false } : { svar: null, olika: true };
 }
@@ -104,7 +104,7 @@ export function fragarText(sak, jag, personer) {
 }
 
 /**
- * Det som väntar på jag, äldst först. Barnet: föräldrafrågor utan svar, eller med kanske
+ * Det som väntar på jag, äldst först. Barnet: föräldrafrågor utan svar som ingen förälder sagt nej till, eller med kanske
  * tills föräldrarna avgjort. Föräldrarna, utom där barnet sagt nej: rader jag inte röstat på
  * och inte själv frågat om, också innan barnet svarat och när den andras röst redan avgjort
  * raden (issue 25); rader barnet vill ha som ingen röstat på; utfallet kanske; olika röster.
@@ -115,7 +115,9 @@ export function attSvaraPa(saker, jag) {
       if (!farSvara(jag, s)) return false;
       if (jag.roll === 'barn') {
         const { svar } = mittSvar(s, jag);
-        return svar === null || (svar === 'kanske' && s.svar === null);
+        // En förälders nej har redan avgjort raden: inget kvar att svara på.
+        if (svar === null) return s.svar !== 'nej';
+        return svar === 'kanske' && s.svar === null;
       }
       const onskan = onskanSvar(s);
       if (onskan === 'nej') return false;
@@ -196,7 +198,7 @@ export function radText(sak, jag, personer) {
   const roster = rosterText(sak, jag, personer);
   if (jag.roll === 'barn') {
     if (sak.fraga_till === 'barn') {
-      if (onskan === null) return fragade();
+      if (onskan === null) return sak.svar !== null && roster ? roster : fragade();
       const egen = onskanText(sak, jag, personer);
       if (sak.svar === null) return `${egen} · väntar på ${foraldrarna(personer, jag)}`;
       return roster ? `${egen} · ${roster}` : egen;

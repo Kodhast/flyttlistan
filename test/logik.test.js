@@ -172,16 +172,19 @@ test('önskan: ja på barnets frågor, barnets svar på föräldrarnas', () => {
   assert.equal(onskanSvar(foraldrafraga({ onskan: onskan('kanske') })), 'kanske');
 });
 
-test('utfallet: barnets nej avgör, annars avgör en förälders röst och olika är olika', () => {
-  // Barnet har inte svarat: raden väntar, vad föräldrarna än röstat.
+test('utfallet: ett nej avgör vem som än satt det, annars avgör en förälders röst och olika är olika', () => {
+  // Barnet har inte svarat: raden väntar, utom när en förälder sagt nej.
   assert.deepEqual(utfall([rost('per', 'ja')], P, null), { svar: null, olika: false });
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'nej')], P, null), { svar: 'nej', olika: false });
   // Barnets nej avgör, och rösterna räknas inte.
   assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'ja')], P, 'nej'), { svar: 'nej', olika: false });
   for (const o of ['ja', 'kanske']) {
     assert.deepEqual(utfall([], P, o), { svar: null, olika: false });
     assert.deepEqual(utfall([rost('per', 'nej')], P, o), { svar: 'nej', olika: false });
     assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'ja')], P, o), { svar: 'ja', olika: false });
-    assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'nej')], P, o), { svar: null, olika: true });
+    // Ett nej avgör, också mot den andras ja (Mats val).
+    assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'nej')], P, o), { svar: 'nej', olika: false });
+    assert.deepEqual(utfall([rost('per', 'kanske'), rost('eva', 'nej')], P, o), { svar: 'nej', olika: false });
   }
   // Barnets egna frågor är önskan ja (standardvärdet).
   assert.deepEqual(utfall([rost('eva', 'kanske')], P), { svar: 'kanske', olika: false });
@@ -192,7 +195,8 @@ test('utfallet: barnets nej avgör, annars avgör en förälders röst och olika
   // Tre föräldrar: en räcker, olika är olika.
   const tre = [...P, { id: 'bo', namn: 'Bo', kallas: 'Bo', roll: 'foralder' }];
   assert.deepEqual(utfall([rost('bo', 'ja')], tre), { svar: 'ja', olika: false });
-  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'ja'), rost('bo', 'nej')], tre), { svar: null, olika: true });
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'ja'), rost('bo', 'nej')], tre), { svar: 'nej', olika: false });
+  assert.deepEqual(utfall([rost('per', 'ja'), rost('eva', 'ja'), rost('bo', 'kanske')], tre), { svar: null, olika: true });
   // Inga föräldrar: inget avgörs.
   assert.deepEqual(utfall([rost('per', 'ja')], [KLARA]), { svar: null, olika: false });
 });
@@ -408,4 +412,12 @@ test('skarmbytesTyp: framåt in i en undervy, bakåt till listan, inget vid samm
   assert.equal(skarmbytesTyp('om', null), 'kh-back');
   assert.equal(skarmbytesTyp('om', 'om'), null);
   assert.equal(skarmbytesTyp(null, null), null);
+});
+
+test('en förälders nej före barnets svar: avgjort, inte kvar hos barnet', () => {
+  const avgjord = foraldrafraga({ id: 'n', roster: [rost('per', 'nej')], svar: 'nej' });
+  const oppen = foraldrafraga({ id: 'o', roster: [rost('per', 'ja')] });
+  assert.deepEqual(attSvaraPa([avgjord, oppen], KLARA).map((s) => s.id), ['o']);
+  assert.equal(radText(avgjord, KLARA, P), 'Pappa: nej');
+  assert.deepEqual(pill(avgjord, KLARA), { text: 'Nej', ton: 'neutral' });
 });

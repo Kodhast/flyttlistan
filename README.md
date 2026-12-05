@@ -3,9 +3,9 @@
 Vad barnet får behålla när familjen flyttar. Den som lägger in en sak frågar: föräldrarna frågar
 barnet ("vill du behålla den?"), barnet frågar föräldrarna ("får jag behålla den?"). Varje rad har
 barnets *önskan* och föräldrarnas *röster*: på föräldrarnas frågor är barnets svar önskan, på barnets
-egna frågor är önskan ja. Barnets nej avgör direkt. Annars röstar föräldrarna i `PERSONER`, var för sig
-och på alla rader, också sina egna frågor: en röst räcker, lika röster avgör och olika röster ligger
-kvar hos föräldrarna som *Ni tycker olika* tills de är överens. En rad ligger i en förälders *Att svara på* tills
+egna frågor är önskan ja. Ett nej avgör direkt, vem som än satt det: barnets eller en förälders. Annars röstar föräldrarna i
+`PERSONER`, var för sig och på alla rader, också sina egna frågor: en röst räcker, lika röster avgör och
+olika röster (ja och kanske) ligger kvar hos föräldrarna som *Ni tycker olika* tills de är överens. En rad ligger i en förälders *Att svara på* tills
 föräldern röstat, också innan barnet svarat och när den andras röst redan avgjort den – utom där
 barnet sagt nej och förälderns egna frågor. Barnet ser rösterna först när de
 avgjort raden.
@@ -87,6 +87,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.15.0 | 2026-12-05 | Ett nej avgör, vem som än satt det (Mats val): en förälders nej ger *Följer med* också när den andra sagt ja eller kanske, och också innan barnet svarat. Då försvinner frågan ur barnets *Att svara på*. *Ni tycker olika* gäller nu bara ja mot kanske. Ingen data skrivs om, men rader som i dag är *Ni tycker olika* med ett nej blir *Följer med*. |
 | 0.14.0 | 2026-12-05 | *Hela listan* efter vem som flyttar (Mats val): det är föräldrarna som flyttar, så listan har tre grupper i den ordningen – *Stannar kvar* (ja), *Oklart* (väntar, olika och kanske; pillen på raden säger vilket) och *Följer med* (nej, vems nej det än är) – var och en i bokstavsordning. Om-texten säger detsamma. Utfallet och datan är oförändrade. |
 | 0.13.0 | 2026-12-05 | Ändra en sak (issue 27, Mats val): den som lade in saken trycker *Ändra* i sakens ark och ändrar titeln och texten i en dialog. Svar, röster och bilder ligger kvar. En titel som en annan sak redan har (skiftläge och mellanslag räknas inte) ger *X finns redan i listan.* under fältet. Ingen migrering. |
 | 0.12.0 | 2026-12-05 | Den andra föräldern får allt den inte röstat på (issue 25, Mats val): en rad ligger i *Att svara på* tills föräldern själv röstat, också innan barnet svarat och när den första rösten redan avgjort raden. Inte där barnet sagt nej, och inte ens egna frågor. Utfallet är oförändrat: en röst räcker, och den andras röst kan ge *Ni tycker olika*. Ingen data skrivs om. |
