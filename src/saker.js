@@ -1,9 +1,9 @@
-// Sakerna: läsa, lägga till, svara och radera. Varje funktion tar databasen (D1 eller
+// Sakerna: läsa, lägga till, ändra, svara och radera. Varje funktion tar databasen (D1 eller
 // provens likadana), personen som frågar och det som skickats, och svarar med
 // { status, data } – Workern gör om det till ett svar.
 
 import {
-  farSvara, forLangText, kanRosta, fragaTill, MAX_RADER, MAX_VAD, nyaSaker, onskanSvar, SVAR, utfall,
+  farSvara, finnsRedanText, forLangText, kanRosta, fragaTill, MAX_RADER, MAX_VAD, nyaSaker, nyckel, onskanSvar, SVAR, utfall,
 } from '../public/logik.js';
 import { somBild, taBortSakensBilder } from './bilder.js';
 
@@ -147,6 +147,27 @@ export async function svara(db, person, personer, id, kropp, { nu }) {
       .bind(ny.svar, ny.kommentar, ny.svarad_av, ny.besvarad, id).run();
     Object.assign(sak, ny);
   }
+  const { results } = await db.prepare('SELECT * FROM rost WHERE sak_id = ? ORDER BY tid, person_id').bind(id).all();
+  const { results: bilder } = await db.prepare('SELECT * FROM bild WHERE sak_id = ? ORDER BY skapad, id').bind(id).all();
+  return { status: 200, data: { ...visa(sak, results, person, personer), bilder: bilder.map(somBild) } };
+}
+
+/**
+ * Den som lade in saken ändrar titeln och texten (issue 27). Svar, röster och bilder ligger
+ * kvar: ändringen är till för stavfel. En annan sak med samma titel ger 409.
+ */
+export async function andra(db, person, personer, id, kropp) {
+  const sak = await hamta(db, id);
+  if (!sak) return fel(404, 'Saken finns inte längre.');
+  if (sak.skapad_av !== person.id) return fel(403, 'Bara den som lade in saken kan ändra den.');
+  const vad = rensaText(kropp?.vad, MAX_VAD);
+  if (!vad) return fel(400, 'Skriv vad det är.');
+  const text = rensaText(kropp?.text, MAX_TEXT);
+  if (text === undefined) return fel(400, `Texten får vara högst ${MAX_TEXT} tecken.`);
+  const { results: ovriga } = await db.prepare('SELECT vad FROM sak WHERE id != ?').bind(id).all();
+  if (ovriga.some((s) => nyckel(s.vad) === nyckel(vad))) return fel(409, finnsRedanText(vad));
+  await db.prepare('UPDATE sak SET vad = ?, text = ? WHERE id = ?').bind(vad, text, id).run();
+  Object.assign(sak, { vad, text });
   const { results } = await db.prepare('SELECT * FROM rost WHERE sak_id = ? ORDER BY tid, person_id').bind(id).all();
   const { results: bilder } = await db.prepare('SELECT * FROM bild WHERE sak_id = ? ORDER BY skapad, id').bind(id).all();
   return { status: 200, data: { ...visa(sak, results, person, personer), bilder: bilder.map(somBild) } };

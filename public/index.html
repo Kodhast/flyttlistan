@@ -34,7 +34,7 @@
     <span class="kh-header__name">Flyttlistan</span>
     <span class="kh-header__version" id="version"></span>
     <div class="kh-header__trailing">
-      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.13.0" version-url="version.json"></kh-account-menu>
+      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.14.0" version-url="version.json"></kh-account-menu>
     </div>
     <h1 class="kh-header__title"><kh-dots id="prickar" bouncing><i></i><i></i></kh-dots><span id="rubrik">Att svara på</span></h1>
     <p class="kh-header__subtitle" id="underrubrik">&nbsp;</p>
@@ -153,6 +153,7 @@
     <p class="kh-text-body" id="sak-svaret"></p>
     <div class="kh-sheet__footer" id="sak-fot">
       <button class="kh-btn kh-btn--text" type="button" id="sak-stang">Stäng</button>
+      <button class="kh-btn kh-btn--text" type="button" id="sak-andra">Ändra</button>
       <button class="kh-btn kh-btn--destructive-text" type="button" id="sak-radera">Radera</button>
     </div>
   </form>
@@ -179,6 +180,24 @@
     <button class="kh-btn kh-btn--text" type="button" id="ta-bort-bild-avbryt">Avbryt</button>
     <button class="kh-btn kh-btn--destructive" type="button" id="ta-bort-bild-ja">Ta bort</button>
   </div>
+</dialog>
+
+<!-- Den som lade in saken ändrar titeln och texten (issue 27); svaren ligger kvar. -->
+<dialog class="kh-dialog" id="dialog-andra" aria-labelledby="andra-rubrik">
+  <form id="form-andra" class="dialog-form">
+    <h2 class="kh-dialog__title" id="andra-rubrik">Ändra saken</h2>
+    <div class="kh-field-group">
+      <label class="kh-field"><input class="kh-field__input" name="titel" placeholder=" " maxlength="200" required autocomplete="off" aria-describedby="andra-stod"><span class="kh-field__label">Vad?</span></label>
+      <p class="kh-field__support" id="andra-stod" hidden></p>
+    </div>
+    <div class="kh-field-group">
+      <label class="kh-field"><textarea class="kh-field__input" name="mer" placeholder=" " maxlength="1000"></textarea><span class="kh-field__label">Något mer? (valfritt)</span></label>
+    </div>
+    <div class="kh-dialog__actions">
+      <button class="kh-btn kh-btn--text" type="button" id="andra-avbryt">Avbryt</button>
+      <button class="kh-btn kh-btn--primary" type="submit" id="andra-spara">Spara</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog class="kh-dialog" id="dialog-radera" aria-labelledby="radera-rubrik">

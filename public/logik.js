@@ -287,6 +287,9 @@ export function nyaSaker(rader, saker) {
   return { nya, overhoppade };
 }
 
+/** När en ändrad titel redan finns i listan (issue 27). */
+export const finnsRedanText = (vad) => `${vad.trim()} finns redan i listan.`;
+
 /** Första raden som är för lång, eller null. */
 export const forLangRad = (rader) => rader.find((r) => r.vad.length > MAX_VAD) ?? null;
 

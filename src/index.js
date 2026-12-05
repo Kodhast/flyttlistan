@@ -5,7 +5,7 @@
 import { kontrolleraAccessJwt, NycklarSaknas } from './access.js';
 import { hittaPaEpost, lasPersoner, offentlig } from './personer.js';
 import { hamtaBild, laddaUpp, taBortBild } from './bilder.js';
-import { laggTill, laggTillFlera, listaSaker, radera, svara } from './saker.js';
+import { andra, laggTill, laggTillFlera, listaSaker, radera, svara } from './saker.js';
 
 const json = (status, data) => new Response(data === null ? null : JSON.stringify(data), {
   status,
@@ -95,6 +95,12 @@ export async function hantera(request, env, beroenden = {}) {
     return json(r.status, r.data);
   }
   const sakVag = vag.match(/^\/api\/saker\/([\w-]{1,64})$/);
+  if (sakVag && metod === 'PATCH') {
+    const kropp = await lasJson(request);
+    if (kropp === undefined) return json(415, { fel: 'Skicka JSON.' });
+    const r = await andra(db, person, personer, sakVag[1], kropp);
+    return json(r.status, r.data);
+  }
   if (sakVag && metod === 'DELETE') {
     const r = await radera(db, env.BILDER, person, sakVag[1]);
     return json(r.status, r.data);

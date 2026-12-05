@@ -39,6 +39,7 @@ Så enkelt som möjligt:
 | `POST /api/saker` `{ vad, text }` | alla; frågan går till den andra sidan |
 | `POST /api/saker` `{ saker: ["…", …] }` | alla; högst 100 på en gång, allt eller inget, det som redan finns hoppas över |
 | `PUT /api/saker/:id/svar` `{ svar, kommentar }` | barnet på föräldrarnas frågor (önskan); en förälder på alla saker (den egna rösten). `svar: null` tar bort den |
+| `PATCH /api/saker/:id` `{ vad, text }` | den som lade in saken; ändrar titeln och texten, svar, röster och bilder ligger kvar. En annan sak med samma titel ger 409 |
 | `DELETE /api/saker/:id` | den som lade in saken; tar sakens bilder med sig, också ur R2 |
 | `POST /api/saker/:id/bilder` (kroppen är en JPEG) | alla; högst 6 bilder per sak (409) och 1 MB per bild (413). Svarar med `{ id, skapad_av, skapad }` |
 | `GET /api/bilder/:id` | alla; JPEG:en, som får sparas länge (en bild ändras aldrig) |
@@ -86,7 +87,8 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
-| 0.13.0 | 2026-12-05 | *Hela listan* efter vem som flyttar (Mats val): det är föräldrarna som flyttar, så listan har tre grupper i den ordningen – *Stannar kvar* (ja), *Oklart* (väntar, olika och kanske; pillen på raden säger vilket) och *Följer med* (nej, vems nej det än är) – var och en i bokstavsordning. Om-texten säger detsamma. Utfallet och datan är oförändrade. |
+| 0.14.0 | 2026-12-05 | *Hela listan* efter vem som flyttar (Mats val): det är föräldrarna som flyttar, så listan har tre grupper i den ordningen – *Stannar kvar* (ja), *Oklart* (väntar, olika och kanske; pillen på raden säger vilket) och *Följer med* (nej, vems nej det än är) – var och en i bokstavsordning. Om-texten säger detsamma. Utfallet och datan är oförändrade. |
+| 0.13.0 | 2026-12-05 | Ändra en sak (issue 27, Mats val): den som lade in saken trycker *Ändra* i sakens ark och ändrar titeln och texten i en dialog. Svar, röster och bilder ligger kvar. En titel som en annan sak redan har (skiftläge och mellanslag räknas inte) ger *X finns redan i listan.* under fältet. Ingen migrering. |
 | 0.12.0 | 2026-12-05 | Den andra föräldern får allt den inte röstat på (issue 25, Mats val): en rad ligger i *Att svara på* tills föräldern själv röstat, också innan barnet svarat och när den första rösten redan avgjort raden. Inte där barnet sagt nej, och inte ens egna frågor. Utfallet är oförändrat: en röst räcker, och den andras röst kan ge *Ni tycker olika*. Ingen data skrivs om. |
 | 0.11.0 | 2026-12-05 | Bilder redan när en sak läggs till (Mats prov på telefonen): arket Ny sak har *Bilder* med *Ta foto* och *Välj bild*; bilderna skickas när saken finns, och syns inte när flera rader läggs in på en gång. Kameran i båda arken är en egen ruta, *Ta foto* (`capture`), bredvid *Välj bild* (galleriet, flera på en gång): med bara ett fält som tog flera bilder öppnade Chrome på Android bildväljaren utan kameraval. |
 | 0.10.0 | 2026-12-05 | Bilder på varje sak (issue 22), från kameran eller galleriet: rutan *Lägg till* i arket öppnar Androids väljare. Telefonen skalar ner bilden till högst 1600 px som JPEG, och bilden läggs i R2 (`flyttlistan-bilder`, migrering 0003). Raden i Hela listan visar den första bilden och antalet; ett tryck på en bild i arket visar den i full storlek, med svep mellan bilderna och papperskorgen för den som lade upp den. Alla får lägga till, högst 6 per sak; en raderad sak tar sina bilder med sig. |
