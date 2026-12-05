@@ -250,4 +250,48 @@ test('bilder i arket Ny sak: väljs före, skickas när saken finns, och syns in
   await ctx.close();
 });
 
+test('den som lade in saken ändrar titeln i arket; ett fel visas under fältet (issue 27)', { skip: hoppa }, async () => {
+  const sak = (falt) => ({
+    text: null, svar: null, kommentar: null, svarad_av: null, besvarad: null, skapad: '2026-11-30T10:00:00.000Z',
+    onskan: null, olika: false, roster: [], bilder: [], ...falt,
+  });
+  const saker = [
+    sak({ id: 'a', vad: 'Akvarriet', text: 'Det stora', skapad_av: 'klara', fraga_till: 'foraldrar' }),
+    sak({ id: 'b', vad: 'Skrivbordet', skapad_av: 'per', fraga_till: 'barn' }),
+  ];
+  const { page, ctx, fel } = await oppna('http://localhost/', saker);
+  const skickat = [];
+  await page.route('http://localhost/api/saker/a', (route) => {
+    const kropp = route.request().postDataJSON();
+    skickat.push([route.request().method(), kropp]);
+    if (kropp.vad === 'Skrivbordet') return route.fulfill({ status: 409, json: { fel: 'Skrivbordet finns redan i listan.' } });
+    return route.fulfill({ json: { ...saker[0], vad: kropp.vad, text: kropp.text || null } });
+  });
+  await page.click('[data-flik="lista"]');
+  // Pers sak: ingen Ändra för Klara.
+  await page.click('#innehall .kh-row:has-text("Skrivbordet")');
+  assert.equal(await synlig(page, 'sak-andra'), false);
+  await page.keyboard.press('Escape');
+  await page.click('#innehall .kh-row:has-text("Akvarriet")');
+  assert.equal(await synlig(page, 'sak-andra'), true);
+  await page.click('#sak-andra');
+  await page.waitForSelector('#dialog-andra[open]');
+  assert.equal(await page.inputValue('#form-andra [name=titel]'), 'Akvarriet');
+  assert.equal(await page.inputValue('#form-andra [name=mer]'), 'Det stora');
+  await page.fill('#form-andra [name=titel]', 'Skrivbordet');
+  await page.click('#andra-spara');
+  await page.waitForSelector('#andra-stod:not([hidden])');
+  assert.equal(await page.textContent('#andra-stod'), 'Skrivbordet finns redan i listan.');
+  assert.equal(await page.getAttribute('#form-andra [name=titel]', 'aria-invalid'), 'true');
+  await page.fill('#form-andra [name=titel]', 'Akvariet');
+  assert.equal(await synlig(page, 'andra-stod'), false);
+  await page.click('#andra-spara');
+  await page.waitForFunction(() => !document.getElementById('dialog-andra').open);
+  assert.deepEqual(skickat.at(-1), ['PATCH', { vad: 'Akvariet', text: 'Det stora' }]);
+  assert.equal(await page.textContent('#sak-rubrik'), 'Akvariet');
+  assert.equal(await page.locator('#innehall .kh-row__title:has-text("Akvariet")').count(), 1);
+  assert.deepEqual(fel, []);
+  await ctx.close();
+});
+
 test.after(() => browser?.close());
