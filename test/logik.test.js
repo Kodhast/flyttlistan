@@ -57,7 +57,7 @@ test('Att svara på för barnet: obesvarat och kanske till mig, äldst först', 
 
 test('Hela listan grupperas utan tomma grupper', () => {
   const g = grupper([sak({ id: 'x', svar: 'ja' }), sak({ id: 'y' }), sak({ id: 'z', svar: 'ja' })]);
-  assert.deepEqual(g.map((x) => [x.rubrik, x.saker.length]), [['Väntar på svar', 1], ['Följer med', 2]]);
+  assert.deepEqual(g.map((x) => [x.rubrik, x.saker.length]), [['Stannar kvar', 2], ['Oklart', 1]]);
   assert.equal(rubrikLista([sak(), sak({ svar: 'nej' })]), '2 saker · 1 väntar på svar');
   assert.equal(rubrikLista([]), 'Inget i listan än');
 });
@@ -232,9 +232,22 @@ test('Att svara på för föräldrarna: det jag inte röstat på, ej avgjort, ka
   assert.deepEqual(attSvaraPa(saker, KLARA).map((s) => s.id), ['onskan-kanske', 'utan-onskan']);
 });
 
-test('Hela listan har Ni tycker olika mellan Väntar och Kanske', () => {
+test('väntar, olika och kanske hamnar alla under Oklart', () => {
   const g = grupper([fraga({ id: 'x', olika: true }), fraga({ id: 'y' }), sak({ id: 'z', svar: 'kanske' })]);
-  assert.deepEqual(g.map((x) => [x.rubrik, x.saker.map((s) => s.id)]), [['Väntar på svar', ['y']], ['Ni tycker olika', ['x']], ['Kanske', ['z']]]);
+  assert.deepEqual(g.map((x) => [x.rubrik, x.saker.map((s) => s.id)]), [['Oklart', ['x', 'y', 'z']]]);
+});
+
+test('Hela listan: Stannar kvar, Oklart, Följer med, var och en i bokstavsordning', () => {
+  const g = grupper([
+    sak({ id: '1', vad: 'Ödlan', svar: 'ja' }), sak({ id: '2', vad: 'Cykeln', svar: 'nej' }),
+    sak({ id: '3', vad: 'Ärtpåsen', olika: true }), sak({ id: '4', vad: 'Bollen', svar: 'kanske' }),
+    sak({ id: '5', vad: 'akvariet', svar: 'ja' }), sak({ id: '6', vad: 'Zebran' }), sak({ id: '7', vad: 'Åran', svar: 'nej' }),
+  ]);
+  assert.deepEqual(g.map((x) => [x.rubrik, x.saker.map((s) => s.vad)]), [
+    ['Stannar kvar', ['akvariet', 'Ödlan']],
+    ['Oklart', ['Bollen', 'Zebran', 'Ärtpåsen']],
+    ['Följer med', ['Cykeln', 'Åran']],
+  ]);
 });
 
 test('önskan och röster som text på föräldrarnas kort', () => {

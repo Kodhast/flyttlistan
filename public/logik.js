@@ -169,16 +169,21 @@ export function rostText(sak, jag, personer) {
   return text || null;
 }
 
-/** Grupperna i Hela listan, i den ordningen, utan tomma. */
+/** Bokstavsordning på vad, svensk ordning (å, ä, ö sist). */
+const alfabetiskt = (a, b) => a.vad.localeCompare(b.vad, 'sv') || a.id.localeCompare(b.id);
+
+/**
+ * Grupperna i Hela listan, i den ordningen, utan tomma, var och en i bokstavsordning (Mats val):
+ * ja stannar kvar, nej följer med (det är föräldrarna som flyttar), och allt annat – väntar,
+ * olika och kanske – är oklart. Pillen på raden säger vilket.
+ */
 export function grupper(saker) {
   const g = [
-    { id: 'vantar', rubrik: 'Väntar på svar', saker: saker.filter((s) => s.svar === null && !s.olika) },
-    { id: 'olika', rubrik: 'Ni tycker olika', saker: saker.filter((s) => s.olika) },
-    { id: 'kanske', rubrik: 'Kanske', saker: saker.filter((s) => s.svar === 'kanske') },
-    { id: 'ja', rubrik: 'Följer med', saker: saker.filter((s) => s.svar === 'ja') },
-    { id: 'nej', rubrik: 'Följer inte med', saker: saker.filter((s) => s.svar === 'nej') },
+    { id: 'ja', rubrik: 'Stannar kvar', saker: saker.filter((s) => s.svar === 'ja') },
+    { id: 'oklart', rubrik: 'Oklart', saker: saker.filter((s) => s.svar !== 'ja' && s.svar !== 'nej') },
+    { id: 'nej', rubrik: 'Följer med', saker: saker.filter((s) => s.svar === 'nej') },
   ];
-  return g.filter((x) => x.saker.length);
+  return g.filter((x) => x.saker.length).map((x) => ({ ...x, saker: [...x.saker].sort(alfabetiskt) }));
 }
 
 /** Radens undertext i Hela listan. */
