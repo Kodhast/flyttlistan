@@ -147,21 +147,26 @@ test('barnet svarar på föräldrarnas frågor, inte på sina egna, och önskan 
 
 test('föräldrarna röstar på en föräldrafråga, också den som frågade (issue 19)', async () => {
   await anrop(EVA, 'POST', '/api/saker', { vad: 'Lådan med gamla lego' });
-  // Före barnets svar: rösten sparas, men raden väntar på barnet.
-  const tidig = await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej', kommentar: 'Den tar plats' });
+  // Före barnets svar: ett ja sparas, men raden väntar på barnet.
+  const tidig = await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja', kommentar: 'Gärna' });
   assert.equal(tidig.status, 200);
-  assert.deepEqual([tidig.data.svar, tidig.data.onskan, tidig.data.roster.map((r) => [r.person_id, r.svar])], [null, null, [['per', 'nej']]]);
+  assert.deepEqual([tidig.data.svar, tidig.data.onskan, tidig.data.roster.map((r) => [r.person_id, r.svar])], [null, null, [['per', 'ja']]]);
   assert.deepEqual((await anrop(KLARA, 'GET', '/api/saker')).data[0].roster, []);
 
   // Barnet vill ha den: Pers röst avgör.
   const klara = await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
-  assert.deepEqual([klara.data.svar, klara.data.roster.map((r) => r.person_id)], ['nej', ['per']]);
+  assert.deepEqual([klara.data.svar, klara.data.roster.map((r) => r.person_id)], ['ja', ['per']]);
 
-  // Eva, som frågade, röstar annorlunda: olika för föräldrarna, väntar för barnet.
-  const eva = await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
-  assert.deepEqual([eva.data.svar, eva.data.olika], [null, true]);
+  // Eva, som frågade, säger nej: ett nej avgör, också mot Pers ja (Mats val), och barnet ser rösterna.
+  const eva = await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej' });
+  assert.deepEqual([eva.data.svar, eva.data.olika], ['nej', false]);
   const barnet = (await anrop(KLARA, 'GET', '/api/saker')).data[0];
-  assert.deepEqual([barnet.svar, barnet.olika, barnet.roster, barnet.onskan.svar], [null, false, [], 'ja']);
+  assert.deepEqual([barnet.svar, barnet.olika, barnet.roster.map((r) => r.person_id), barnet.onskan.svar], ['nej', false, ['eva', 'per'], 'ja']);
+
+  // Eva ändrar sig till kanske: olika för föräldrarna, väntar för barnet.
+  const kanske = await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'kanske' });
+  assert.deepEqual([kanske.data.svar, kanske.data.olika], [null, true]);
+  assert.deepEqual((await anrop(KLARA, 'GET', '/api/saker')).data[0].roster, []);
 
   // Barnet ändrar sig till nej: nej, och rösterna visas inte för barnet.
   const nej = await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej' });
@@ -170,7 +175,7 @@ test('föräldrarna röstar på en föräldrafråga, också den som frågade (is
   assert.deepEqual([per.svar, per.olika, per.roster.length], ['nej', false, 2]);
   // Efter barnets nej tas ingen ny röst emot, men den egna går att ta bort.
   assert.equal((await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' })).status, 409);
-  assert.equal((await anrop(PER, 'GET', '/api/saker')).data[0].roster.find((r) => r.person_id === 'per').svar, 'nej');
+  assert.equal((await anrop(PER, 'GET', '/api/saker')).data[0].roster.find((r) => r.person_id === 'per').svar, 'ja');
 
   // Tillbaka till ja: rösterna gäller igen.
   assert.deepEqual((await anrop(KLARA, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' })).data.svar, null);
@@ -208,10 +213,14 @@ test('barnets frågor: en förälders röst räcker', async () => {
 test('barnets frågor: olika röster är olika för föräldrarna och väntar för barnet', async () => {
   await anrop(KLARA, 'POST', '/api/saker', { vad: 'Studsmattan' });
   await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
-  const eva = await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej', kommentar: 'Ingen plats' });
+  const eva = await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'kanske', kommentar: 'Ingen plats' });
   assert.deepEqual([eva.data.svar, eva.data.olika], [null, true]);
   const barnet = (await anrop(KLARA, 'GET', '/api/saker')).data[0];
   assert.deepEqual([barnet.svar, barnet.olika, barnet.roster], [null, false, []]);
+
+  // Eva säger nej: ett nej avgör, också mot Pers ja (Mats val).
+  const evasNej = await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej', kommentar: 'Ingen plats' });
+  assert.deepEqual([evasNej.data.svar, evasNej.data.olika], ['nej', false]);
 
   // Per ändrar sig: samma rad, inte en till.
   const andrad = await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej' });
@@ -228,7 +237,7 @@ test('barnets frågor: bara nuvarande föräldrars röster räknas', async () =>
   await anrop(KLARA, 'POST', '/api/saker', { vad: 'Sängen' });
   await anrop(PER, 'PUT', '/api/saker/sak-1/svar', { svar: 'ja' });
   await anrop(EVA, 'PUT', '/api/saker/sak-1/svar', { svar: 'nej' });
-  assert.equal((await anrop(PER, 'GET', '/api/saker')).data[0].olika, true);
+  assert.equal((await anrop(PER, 'GET', '/api/saker')).data[0].svar, 'nej');
   env.PERSONER = JSON.stringify(PERSONER.filter((p) => p.id !== 'eva'));
   const lista = (await anrop(PER, 'GET', '/api/saker')).data[0];
   assert.deepEqual([lista.svar, lista.olika, lista.roster.map((r) => r.person_id)], ['ja', false, ['per']]);
