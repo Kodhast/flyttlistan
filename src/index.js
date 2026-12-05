@@ -4,6 +4,7 @@
 
 import { kontrolleraAccessJwt, NycklarSaknas } from './access.js';
 import { hittaPaEpost, lasPersoner, offentlig } from './personer.js';
+import { hamtaBild, laddaUpp, taBortBild } from './bilder.js';
 import { laggTill, laggTillFlera, listaSaker, radera, svara } from './saker.js';
 
 const json = (status, data) => new Response(data === null ? null : JSON.stringify(data), {
@@ -95,7 +96,22 @@ export async function hantera(request, env, beroenden = {}) {
   }
   const sakVag = vag.match(/^\/api\/saker\/([\w-]{1,64})$/);
   if (sakVag && metod === 'DELETE') {
-    const r = await radera(db, person, sakVag[1]);
+    const r = await radera(db, env.BILDER, person, sakVag[1]);
+    return json(r.status, r.data);
+  }
+  // Bilderna (issue 22): JPEG in, JPEG ut, bakom samma inloggning som resten.
+  const bilderVag = vag.match(/^\/api\/saker\/([\w-]{1,64})\/bilder$/);
+  if (bilderVag && metod === 'POST') {
+    const id = beroenden.id?.() ?? crypto.randomUUID();
+    const r = await laddaUpp(db, env.BILDER, person, bilderVag[1], request, { nu, id });
+    return json(r.status, r.data);
+  }
+  const bildVag = vag.match(/^\/api\/bilder\/([\w-]{1,64})$/);
+  if (bildVag && metod === 'GET') {
+    return (await hamtaBild(db, env.BILDER, bildVag[1])) ?? json(404, { fel: 'Bilden finns inte.' });
+  }
+  if (bildVag && metod === 'DELETE') {
+    const r = await taBortBild(db, env.BILDER, person, bildVag[1]);
     return json(r.status, r.data);
   }
   return json(404, { fel: 'Finns inte.' });

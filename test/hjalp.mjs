@@ -53,6 +53,30 @@ export function nyDatabas({ fore } = {}) {
   };
 }
 
+/**
+ * En R2-bucket i minnet för proven: put, get (med body och arrayBuffer) och delete med en
+ * nyckel eller en lista, som Cloudflares. `fel` får put att kasta, för provet där R2 inte svarar.
+ */
+export function nyBucket() {
+  const filer = new Map();
+  return {
+    filer,
+    fel: false,
+    async put(nyckel, data, { httpMetadata } = {}) {
+      if (this.fel) throw new Error('R2 svarar inte');
+      filer.set(nyckel, { data: new Uint8Array(data instanceof ArrayBuffer ? data : await new Response(data).arrayBuffer()), httpMetadata });
+    },
+    async get(nyckel) {
+      const f = filer.get(nyckel);
+      if (!f) return null;
+      return { body: f.data, httpMetadata: f.httpMetadata, arrayBuffer: async () => f.data.buffer };
+    },
+    async delete(nycklar) {
+      for (const n of [nycklar].flat()) filer.delete(n);
+    },
+  };
+}
+
 export const PERSONER = [
   { id: 'per', namn: 'Per', kallas: 'Pappa', roll: 'foralder', epost: 'per@exempel.se' },
   { id: 'eva', namn: 'Eva', kallas: 'Mamma', roll: 'foralder', epost: 'eva@exempel.se' },

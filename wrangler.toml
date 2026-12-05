@@ -21,6 +21,11 @@ binding = "DB"
 database_name = "flyttlistan"
 migrations_dir = "migrations"
 
+# Bilderna på sakerna (issue 22). CI skapar bucketen om den saknas.
+[[r2_buckets]]
+binding = "BILDER"
+bucket_name = "flyttlistan-bilder"
+
 [vars]
 # Teamet i Cloudflare Access, samma som kodhast.com: kodhast.cloudflareaccess.com.
 ACCESS_TEAM = "kodhast"

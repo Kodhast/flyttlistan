@@ -6,7 +6,7 @@ import { hantera } from '../src/index.js';
 import { glomNycklar } from '../src/access.js';
 import { lasPersoner } from '../src/personer.js';
 import { AUD, TEAM, NYCKEL, accessJwt, nyckellista } from './access-nycklar.mjs';
-import { nyDatabas, PERSONER } from './hjalp.mjs';
+import { nyBucket, nyDatabas, PERSONER } from './hjalp.mjs';
 
 const NU = Date.UTC(2026, 10, 30, 19, 0, 0);
 const S = NU / 1000;
@@ -16,7 +16,7 @@ let nastaId;
 beforeEach(() => {
   glomNycklar();
   nastaId = 0;
-  env = { DB: nyDatabas(), ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, PERSONER: JSON.stringify(PERSONER) };
+  env = { DB: nyDatabas(), BILDER: nyBucket(), ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, PERSONER: JSON.stringify(PERSONER) };
 });
 
 const fetchFn = async () => nyckellista(NYCKEL);

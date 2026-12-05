@@ -22,8 +22,9 @@
 </head>
 <body class="kh-app kh-depth">
 <!-- Ikonerna kommer ur web-ui:s icons.svg (samma Lucide-uppsättning som android-ui, issue 5).
-     Frågorna är Lucides messages-square, som uppsättningen inte har. -->
+     Frågorna är Lucides messages-square och bildernas kamera Lucides camera, som uppsättningen inte har. -->
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-kamera" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></g></symbol>
   <symbol id="i-fraga" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></g></symbol>
 </svg>
 
@@ -33,7 +34,7 @@
     <span class="kh-header__name">Flyttlistan</span>
     <span class="kh-header__version" id="version"></span>
     <div class="kh-header__trailing">
-      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.9.1" version-url="version.json"></kh-account-menu>
+      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.10.0" version-url="version.json"></kh-account-menu>
     </div>
     <h1 class="kh-header__title"><kh-dots id="prickar" bouncing><i></i><i></i></kh-dots><span id="rubrik">Att svara på</span></h1>
     <p class="kh-header__subtitle" id="underrubrik">&nbsp;</p>
@@ -112,6 +113,13 @@
     <h2 class="kh-sheet__title" id="sak-rubrik"></h2>
     <p class="kh-sheet__subtitle" id="sak-fraga"></p>
     <p class="kh-text-body ark-text" id="sak-text"></p>
+    <!-- Bilderna (issue 22): alla får lägga till. Filfältet utan capture ger Androids väljare
+         med både kamera och galleri. -->
+    <div class="sak-bilder">
+      <span class="kh-text-caption">BILDER</span>
+      <div class="bildrad" id="bildrad"></div>
+      <input type="file" id="bild-fil" accept="image/*" multiple hidden>
+    </div>
     <!-- Barnets frågor: varje förälders röst (issue 10). -->
     <div class="sak-roster" id="sak-roster" hidden>
       <span class="kh-text-caption" id="roster-rubrik">SVAREN</span>
@@ -140,6 +148,29 @@
       <button class="kh-btn kh-btn--destructive-text" type="button" id="sak-radera">Radera</button>
     </div>
   </form>
+</dialog>
+
+<!-- En bild i full storlek: svep mellan sakens bilder; papperskorgen för den som lade upp bilden. -->
+<dialog class="bildvy" id="bildvy" aria-labelledby="bildvy-rubrik">
+  <header class="bildvy__topp">
+    <button class="kh-icon-btn" type="button" id="bildvy-stang" aria-label="Stäng"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#close"/></svg></button>
+    <div class="bildvy__text">
+      <span class="kh-text-item-title" id="bildvy-rubrik"></span>
+      <span class="kh-text-item-subtitle" id="bildvy-info"></span>
+    </div>
+    <button class="kh-icon-btn" type="button" id="bildvy-ta-bort" aria-label="Ta bort bilden"><svg aria-hidden="true"><use href="vendor/web-ui/icons.svg#delete"/></svg></button>
+  </header>
+  <div class="bildvy__bilder" id="bildvy-bilder"></div>
+  <div class="bildvy__prickar" id="bildvy-prickar" aria-hidden="true"></div>
+</dialog>
+
+<dialog class="kh-dialog" id="dialog-ta-bort-bild" aria-labelledby="ta-bort-bild-rubrik">
+  <h2 class="kh-dialog__title" id="ta-bort-bild-rubrik">Ta bort bilden?</h2>
+  <p class="kh-dialog__text">Den försvinner för alla.</p>
+  <div class="kh-dialog__actions">
+    <button class="kh-btn kh-btn--text" type="button" id="ta-bort-bild-avbryt">Avbryt</button>
+    <button class="kh-btn kh-btn--destructive" type="button" id="ta-bort-bild-ja">Ta bort</button>
+  </div>
 </dialog>
 
 <dialog class="kh-dialog" id="dialog-radera" aria-labelledby="radera-rubrik">
