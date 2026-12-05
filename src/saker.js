@@ -5,6 +5,7 @@
 import {
   farSvara, forLangText, kanRosta, fragaTill, MAX_RADER, MAX_VAD, nyaSaker, onskanSvar, SVAR, utfall,
 } from '../public/logik.js';
+import { somBild, taBortSakensBilder } from './bilder.js';
 
 const MAX_TEXT = 1000;
 
@@ -50,16 +51,24 @@ export function visa(sak, roster, person, personer) {
 }
 
 export async function listaSaker(db, person, personer) {
-  const [{ results: saker }, { results: roster }] = await Promise.all([
+  const [{ results: saker }, { results: roster }, { results: bilder }] = await Promise.all([
     db.prepare('SELECT * FROM sak ORDER BY skapad DESC, id').all(),
     db.prepare('SELECT * FROM rost ORDER BY tid, person_id').all(),
+    db.prepare('SELECT * FROM bild ORDER BY skapad, id').all(),
   ]);
   const perSak = Map.groupBy(roster, (r) => r.sak_id);
-  return { status: 200, data: saker.map((s) => visa(s, perSak.get(s.id) ?? [], person, personer)) };
+  const bilderPerSak = Map.groupBy(bilder, (b) => b.sak_id);
+  return {
+    status: 200,
+    data: saker.map((s) => ({
+      ...visa(s, perSak.get(s.id) ?? [], person, personer),
+      bilder: (bilderPerSak.get(s.id) ?? []).map(somBild),
+    })),
+  };
 }
 
 /** En ny sak som den som lade in den ser den: inget svar och inga röster än. */
-const somNy = (sak) => ({ ...sak, onskan: null, olika: false, roster: [] });
+const somNy = (sak) => ({ ...sak, onskan: null, olika: false, roster: [], bilder: [] });
 
 export async function laggTill(db, person, kropp, { nu, id }) {
   const vad = rensaText(kropp?.vad, MAX_VAD);
@@ -139,14 +148,18 @@ export async function svara(db, person, personer, id, kropp, { nu }) {
     Object.assign(sak, ny);
   }
   const { results } = await db.prepare('SELECT * FROM rost WHERE sak_id = ? ORDER BY tid, person_id').bind(id).all();
-  return { status: 200, data: visa(sak, results, person, personer) };
+  const { results: bilder } = await db.prepare('SELECT * FROM bild WHERE sak_id = ? ORDER BY skapad, id').bind(id).all();
+  return { status: 200, data: { ...visa(sak, results, person, personer), bilder: bilder.map(somBild) } };
 }
 
-export async function radera(db, person, id) {
+/** Raderar saken med dess röster och bilder; bilderna tas ur R2 först (issue 22). */
+export async function radera(db, bucket, person, id) {
   const sak = await hamta(db, id);
   if (!sak) return { status: 204, data: null };
   if (sak.skapad_av !== person.id) return fel(403, 'Bara den som lade in saken kan radera den.');
+  await taBortSakensBilder(db, bucket, id);
   await db.batch([
+    db.prepare('DELETE FROM bild WHERE sak_id = ?').bind(id),
     db.prepare('DELETE FROM rost WHERE sak_id = ?').bind(id),
     db.prepare('DELETE FROM sak WHERE id = ?').bind(id),
   ]);

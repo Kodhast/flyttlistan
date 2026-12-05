@@ -127,4 +127,71 @@ test('varje rad i Hela listan är ett eget kort, med och utan röstknapp och sve
   await ctx.close();
 });
 
+test('bilder: miniatyren på raden, uppladdning nerskalad till JPEG, och bara egna bilder går att ta bort', { skip: hoppa }, async () => {
+  const bild = (id, av) => ({ id, skapad_av: av, skapad: '2026-12-03T09:00:00.000Z' });
+  const saker = [{
+    id: 'a', vad: 'Skrivbordet', text: null, skapad_av: 'per', fraga_till: 'barn', svar: null, kommentar: null,
+    svarad_av: null, besvarad: null, skapad: '2026-11-30T10:00:00.000Z', onskan: null, olika: false, roster: [],
+    bilder: [bild('b1', 'per'), bild('b2', 'klara')],
+  }];
+  const { page, ctx, fel } = await oppna('http://localhost/', saker);
+  const uppladdat = [];
+  const borttaget = [];
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await page.route('http://localhost/api/bilder/**', (route) => {
+    if (route.request().method() === 'DELETE') { borttaget.push(route.request().url()); return route.fulfill({ status: 204, body: '' }); }
+    return route.fulfill({ body: PNG, contentType: 'image/png' });
+  });
+  await page.route('http://localhost/api/saker/a/bilder', (route) => {
+    const r = route.request();
+    uppladdat.push({ typ: r.headers()['content-type'], data: r.postDataBuffer() });
+    return route.fulfill({ status: 201, json: bild('b3', 'klara') });
+  });
+  await page.click('[data-flik="lista"]');
+  await page.waitForSelector('#innehall .miniatyr');
+  assert.equal(await page.textContent('#innehall .miniatyr__antal'), '2');
+
+  await page.click('#innehall .kh-row');
+  await page.waitForSelector('#bildrad .bildruta img');
+  assert.equal(await page.locator('#bildrad .bildruta img').count(), 2);
+  // En stor bild (3000 × 2000) väljs: den skickas som JPEG med längsta sidan 1600.
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 3000;
+    c.height = 2000;
+    c.getContext('2d').fillRect(0, 0, 3000, 2000);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], 'foto.png', { type: 'image/png' }));
+    const input = document.getElementById('bild-fil');
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+  });
+  await page.waitForFunction(() => document.querySelectorAll('#bildrad .bildruta img').length === 3);
+  assert.equal(uppladdat.length, 1);
+  assert.equal(uppladdat[0].typ, 'image/jpeg');
+  const storlek = await page.evaluate(async (b64) => {
+    const bm = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${b64}`)).blob());
+    return [bm.width, bm.height];
+  }, uppladdat[0].data.toString('base64'));
+  assert.deepEqual(storlek, [1600, 1067]);
+
+  // Pers bild: ingen papperskorg för Klara. Hennes egen: papperskorg och frågan först.
+  await page.click('#bildrad .bildruta >> nth=0');
+  await page.waitForSelector('#bildvy[open]');
+  assert.equal(await synlig(page, 'bildvy-ta-bort'), false);
+  assert.equal(await page.textContent('#bildvy-info'), '1 av 3 · Pappa, 3 dec');
+  await page.keyboard.press('Escape');
+  await page.click('#bildrad .bildruta >> nth=1');
+  await page.waitForSelector('#bildvy[open]');
+  await page.waitForFunction(() => document.getElementById('bildvy-info').textContent.startsWith('2 av 3'));
+  assert.equal(await synlig(page, 'bildvy-ta-bort'), true);
+  await page.click('#bildvy-ta-bort');
+  await page.click('#ta-bort-bild-ja');
+  await page.waitForFunction(() => document.querySelectorAll('#bildrad .bildruta img').length === 2);
+  assert.deepEqual(borttaget, ['http://localhost/api/bilder/b2']);
+  assert.deepEqual(fel, []);
+  await ctx.close();
+});
+
 test.after(() => browser?.close());

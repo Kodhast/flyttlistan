@@ -169,6 +169,13 @@
   --ton-vantar-content: #f8dcff;
 }
 
+/* Helskärmsvyn för bilder är mörk i båda temana, som ett bildgalleri. */
+:root {
+  --bildvy-bakgrund: #120c14;
+  --bildvy-text: #f3e8f5;
+  --bildvy-text-svag: #cbb9cf;
+}
+
 /* Röstknappen i appens toner: ja grön, kanske gul; nej har web-ui:s feltoner. */
 :root {
   --kh-vote-up: var(--ton-ja-content);
@@ -205,3 +212,47 @@
 .ditt-svar { display: flex; align-items: center; justify-content: space-between; }
 .sak-roster { display: flex; flex-direction: column; gap: var(--kh-space-xs); }
 .undervy { display: flex; flex-direction: column; gap: var(--kh-space-m); padding-block: var(--kh-space-s) var(--kh-space-l); }
+
+/* Bilderna (issue 22): miniatyren på raden, bildraden i arket och helskärmsvyn. */
+.miniatyr { position: relative; flex: none; inline-size: 48px; block-size: 48px; }
+.miniatyr img {
+  display: block; inline-size: 100%; block-size: 100%; object-fit: cover;
+  border-radius: var(--kh-radius-small-tile); background: var(--kh-surface-variant);
+}
+.miniatyr__antal {
+  position: absolute; inset-inline-end: calc(-1 * var(--kh-space-xs)); inset-block-end: calc(-1 * var(--kh-space-xs));
+  padding-inline: var(--kh-space-xs); border-radius: var(--kh-radius-pill);
+  background: var(--kh-toolbar); color: var(--kh-on-toolbar); font: var(--kh-type-caption);
+}
+.sak-bilder { display: flex; flex-direction: column; gap: var(--kh-space-s); }
+.bildrad {
+  display: flex; gap: var(--kh-space-s); overflow-x: auto; scrollbar-width: none;
+  margin-inline-end: calc(-1 * var(--kh-space-xl)); padding-inline-end: var(--kh-space-xl);
+}
+.bildruta {
+  flex: none; inline-size: 88px; block-size: 88px; box-sizing: border-box; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--kh-space-xs);
+  padding: 0; border: 0; border-radius: var(--kh-radius-small-tile);
+  background: var(--kh-surface-variant); color: var(--kh-primary); font: var(--kh-type-caption); cursor: pointer;
+}
+.bildruta img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.bildruta--ny { background: transparent; border: 1.5px dashed var(--kh-outline); }
+.bildruta--ny svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); }
+.bildruta--laddar { color: var(--kh-on-surface-variant); cursor: default; }
+
+.bildvy {
+  box-sizing: border-box; inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none;
+  margin: 0; padding: 0; border: 0; background: var(--bildvy-bakgrund); color: var(--bildvy-text);
+}
+.bildvy[open] { display: flex; flex-direction: column; }
+.bildvy::backdrop { background: var(--bildvy-bakgrund); }
+.bildvy__topp { display: flex; align-items: center; gap: var(--kh-space-xs); padding: var(--kh-space-s); }
+.bildvy__topp .kh-icon-btn { color: inherit; }
+.bildvy__text { flex: 1; display: flex; flex-direction: column; min-inline-size: 0; }
+.bildvy__text .kh-text-item-title { color: inherit; }
+.bildvy__text .kh-text-item-subtitle { color: var(--bildvy-text-svag); }
+.bildvy__bilder { flex: 1; min-block-size: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.bildvy__bilder img { flex: none; inline-size: 100%; block-size: 100%; object-fit: contain; scroll-snap-align: center; }
+.bildvy__prickar { display: flex; justify-content: center; gap: var(--kh-space-s); padding: var(--kh-space-l) 0 var(--kh-space-xxl); }
+.bildvy__prickar i { inline-size: var(--kh-space-s); block-size: var(--kh-space-s); border-radius: 50%; background: var(--bildvy-text-svag); opacity: 0.4; }
+.bildvy__prickar i[data-vald] { background: var(--bildvy-text); opacity: 1; }

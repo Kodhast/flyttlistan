@@ -331,3 +331,35 @@ export const skarmbytesTyp = (fran, till) => {
   if (fran === till) return null;
   return till ? 'kh-forward' : 'kh-back';
 };
+
+// ---- Bilder (issue 22) ------------------------------------------------------
+
+/** Högst så många bilder per sak. */
+export const MAX_BILDER = 6;
+/** Högst så många byte per bild; sidan komprimerar till långt under det. */
+export const MAX_BILD_BYTE = 1_000_000;
+/** Längsta sidan efter komprimeringen i telefonen. */
+export const BILD_KANT = 1600;
+
+/** Ny storlek för en bild som är `b` × `h`: längsta sidan högst `kant`, aldrig större än förut. */
+export function bildStorlek(b, h, kant = BILD_KANT) {
+  const skala = Math.min(1, kant / Math.max(b, h));
+  return { bredd: Math.round(b * skala), hojd: Math.round(h * skala) };
+}
+
+/** Får personen lägga till en bild till på saken? */
+export const kanLaggaTillBild = (sak) => (sak.bilder?.length ?? 0) < MAX_BILDER;
+
+/** Får personen ta bort bilden? Bara den som lade upp den. */
+export const kanTaBortBild = (jag, bild) => bild.skapad_av === jag.id;
+
+const MANADER = ['jan', 'feb', 'mars', 'apr', 'maj', 'juni', 'juli', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+/** "1 av 2 · Per, 3 dec" i helskärmsvyn; den egna bilden är "Du". */
+export function bildText(index, antal, bild, jag, personer) {
+  const p = personer.find((x) => x.id === bild.skapad_av);
+  const vem = bild.skapad_av === jag.id ? 'Du' : p ? visningsnamn(p, jag) : bild.skapad_av;
+  const d = new Date(bild.skapad);
+  const dag = `${d.getDate()} ${MANADER[d.getMonth()]}`;
+  return antal > 1 ? `${index + 1} av ${antal} · ${vem}, ${dag}` : `${vem}, ${dag}`;
+}

@@ -3,14 +3,14 @@
 // logik.js; utseendet kommer från web-ui (vendor/web-ui) och tema.css.
 
 import {
-  attSvaraPa, delaRader, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper,
+  attSvaraPa, bildStorlek, bildText, delaRader, kanLaggaTillBild, kanTaBortBild, MAX_BILDER, MAX_BILD_BYTE, fleraText, forLangRad, forLangText, fragarText, googleBild, grupper,
   mittSvar, nyaSaker, nyFragaText, nyKnappText, kanRosta, pill, radText, ROST, rostText, rubrikAttSvara, rubrikLista, svarAvRost,
   tillagdaText, skarmbytesTyp, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.9.1';
+export const VERSION = '0.10.0';
 
-const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null };
+const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null, laddar: new Map() };
 const $ = (id) => document.getElementById(id);
 
 /** Ett element: h('div', { class: 'x', onClick }, barn …). */
@@ -125,6 +125,157 @@ async function radera() {
   }
 }
 
+// ---- Bilderna (issue 22) ------------------------------------------------------
+
+const bildAdress = (bild) => `/api/bilder/${bild.id}`;
+
+/**
+ * Bilden nerskalad i telefonen: längsta sidan högst 1600 px, som JPEG. Canvasen tar inte med
+ * EXIF, så GPS-positionen följer inte med; createImageBitmap vänder bilden enligt EXIF först.
+ */
+async function komprimera(fil) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(fil, { imageOrientation: 'from-image' });
+  } catch {
+    throw new Error('Bilden gick inte att läsa.');
+  }
+  const { bredd, hojd } = bildStorlek(bitmap.width, bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = bredd;
+  canvas.height = hojd;
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, bredd, hojd);
+  bitmap.close();
+  for (const kvalitet of [0.8, 0.6, 0.4]) {
+    const blob = await new Promise((klar) => canvas.toBlob(klar, 'image/jpeg', kvalitet));
+    if (blob && blob.size <= MAX_BILD_BYTE) return blob;
+  }
+  throw new Error('Bilden är för stor.');
+}
+
+function andraSak(id, andring) {
+  lage.saker = lage.saker.map((s) => (s.id === id ? { ...s, ...andring(s) } : s));
+}
+
+/** En bild i taget; rutan Laddar upp syns medan den komprimeras och skickas. */
+async function laddaUppBild(sakId, fil) {
+  lage.laddar.set(sakId, (lage.laddar.get(sakId) ?? 0) + 1);
+  rita();
+  try {
+    const blob = await komprimera(fil);
+    let svar;
+    try {
+      svar = await fetch(`/api/saker/${sakId}/bilder`, {
+        method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob, credentials: 'same-origin',
+      });
+    } catch {
+      throw new Error('Bilden gick inte att skicka. Försök igen.');
+    }
+    const data = await svar.json().catch(() => null);
+    if (!svar.ok) throw new Error(data?.fel ?? 'Bilden gick inte att spara. Försök igen.');
+    andraSak(sakId, (s) => ({ bilder: [...(s.bilder ?? []), data] }));
+  } finally {
+    const kvar = lage.laddar.get(sakId) - 1;
+    if (kvar) lage.laddar.set(sakId, kvar);
+    else lage.laddar.delete(sakId);
+    rita();
+  }
+}
+
+async function laddaUppBilder(sakId, filer) {
+  const sak = lage.saker.find((s) => s.id === sakId);
+  const plats = MAX_BILDER - (sak?.bilder?.length ?? 0) - (lage.laddar.get(sakId) ?? 0);
+  if (filer.length > plats) meddela(`Högst ${MAX_BILDER} bilder per sak.`);
+  for (const fil of filer.slice(0, Math.max(0, plats))) {
+    try {
+      await laddaUppBild(sakId, fil);
+    } catch (e) {
+      meddela(e.message);
+      return;
+    }
+  }
+}
+
+/** Miniatyren på raden: den första bilden, och antalet när de är fler. */
+function miniatyr(sak) {
+  const bilder = sak.bilder ?? [];
+  if (!bilder.length) return null;
+  return h('span', { class: 'kh-row__leading' },
+    h('span', { class: 'miniatyr' },
+      h('img', { src: bildAdress(bilder[0]), alt: '', loading: 'lazy', decoding: 'async' }),
+      bilder.length > 1 ? h('span', { class: 'miniatyr__antal' }, String(bilder.length)) : null));
+}
+
+/** Bildraden i arket: bilderna, de som laddas upp och rutan Lägg till. */
+function fyllBildrad(sak) {
+  const bilder = sak.bilder ?? [];
+  const laddar = lage.laddar.get(sak.id) ?? 0;
+  const rutor = bilder.map((b, i) => h('button', {
+    class: 'bildruta', type: 'button', 'aria-label': `Bild ${i + 1} av ${bilder.length}`, onClick: () => oppnaBild(sak.id, i),
+  }, h('img', { src: bildAdress(b), alt: '', decoding: 'async' })));
+  for (let i = 0; i < laddar; i++) {
+    const prickar = h('kh-dots', { bouncing: true }, h('i'), h('i'));
+    rutor.push(h('div', { class: 'bildruta bildruta--laddar', role: 'status' }, prickar, 'Laddar upp'));
+  }
+  if (kanLaggaTillBild({ bilder: [...bilder, ...Array(laddar)] })) {
+    rutor.push(h('button', { class: 'bildruta bildruta--ny', type: 'button', onClick: () => $('bild-fil').click() },
+      ikon('#i-kamera'), 'Lägg till'));
+  }
+  $('bildrad').replaceChildren(...rutor);
+}
+
+let bildvy = { sakId: null, index: 0 };
+
+function oppnaBild(sakId, index) {
+  bildvy = { sakId, index };
+  fyllBildvy();
+  $('bildvy').showModal();
+  const ram = $('bildvy-bilder');
+  ram.scrollTo({ left: index * ram.clientWidth, behavior: 'instant' });
+}
+
+/** Helskärmsvyn efter läget; stänger den när saken eller bilderna är borta. */
+function fyllBildvy() {
+  const sak = lage.saker.find((s) => s.id === bildvy.sakId);
+  const bilder = sak?.bilder ?? [];
+  if (!bilder.length) {
+    if ($('bildvy').open) $('bildvy').close();
+    return;
+  }
+  const ram = $('bildvy-bilder');
+  const nuvarande = [...ram.children].map((img) => img.dataset.id).join();
+  if (nuvarande !== bilder.map((b) => b.id).join()) {
+    ram.replaceChildren(...bilder.map((b) => h('img', { src: bildAdress(b), alt: '', 'data-id': b.id })));
+  }
+  bildvy.index = Math.min(bildvy.index, bilder.length - 1);
+  visaBildIndex(sak);
+}
+
+function visaBildIndex(sak) {
+  const bild = sak.bilder[bildvy.index];
+  $('bildvy-rubrik').textContent = sak.vad;
+  $('bildvy-info').textContent = bildText(bildvy.index, sak.bilder.length, bild, lage.jag, lage.personer);
+  $('bildvy-ta-bort').hidden = !kanTaBortBild(lage.jag, bild);
+  $('bildvy-prickar').replaceChildren(...(sak.bilder.length > 1
+    ? sak.bilder.map((_, i) => h('i', { 'data-vald': i === bildvy.index })) : []));
+}
+
+async function taBortBild() {
+  $('dialog-ta-bort-bild').close();
+  const sak = lage.saker.find((s) => s.id === bildvy.sakId);
+  const bild = sak?.bilder?.[bildvy.index];
+  if (!bild) return;
+  try {
+    await api('DELETE', bildAdress(bild));
+    andraSak(sak.id, (s) => ({ bilder: s.bilder.filter((b) => b.id !== bild.id) }));
+    rita();
+    fyllBildvy();
+    meddela('Bilden är borttagen');
+  } catch (e) {
+    meddela(e.message);
+  }
+}
+
 // ---- Vyerna ---------------------------------------------------------------
 
 const IKONER = 'vendor/web-ui/icons.svg';
@@ -194,6 +345,7 @@ function rad(sak) {
     h('span', { class: 'kh-row__title' }, sak.vad),
     h('span', { class: 'kh-row__subtitle' }, radText(sak, lage.jag, lage.personer)));
   const klass = `kh-row${sak.svar === 'nej' ? ' kh-row--inactive' : ''}`;
+  const bild = miniatyr(sak);
   // Det jag svarar på får röstknappen sist på raden (issue 12, 19); raden är då ingen knapp själv.
   const oppna = (e) => { if (!e.target.closest('.kh-vote')) oppnaSak(sak); };
   const el = kanRosta(lage.jag, sak)
@@ -201,9 +353,9 @@ function rad(sak) {
       class: `${klass} kh-row--clickable`, tabindex: '0', role: 'button',
       onClick: oppna,
       onKeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); oppnaSak(sak); } },
-    }, text, h('span', { class: 'kh-row__trailing' }, rostKnapp(sak)))
+    }, bild, text, h('span', { class: 'kh-row__trailing' }, rostKnapp(sak)))
     : h('button', { class: klass, type: 'button', onClick: () => oppnaSak(sak) },
-      text, h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
+      bild, text, h('span', { class: 'kh-row__trailing' }, h('span', { class: `kh-pill ton-${p.ton}` }, p.text)));
   // Varje rad är ett eget kort med djupets skugga, samma för alla (kh-card runt kh-row, som
   // web-ui:s AppCard_djup), också när den går att svepa bort.
   if (sak.skapad_av !== lage.jag.id) return h('div', { class: 'kh-card' }, el);
@@ -235,6 +387,7 @@ function rita() {
   markning.textContent = vantar || '';
   $('innehall').replaceChildren(...(!lage.laddad ? [] : svara ? vyAttSvara() : vyLista()));
   if ($('ark-sak').open) fyllSak(lage.saker.find((s) => s.id === lage.oppen));
+  if ($('bildvy').open) fyllBildvy();
   online();
 }
 
@@ -282,6 +435,7 @@ function fyllSak(sak) {
   $('sak-fraga').textContent = fragarText(sak, jag, personer);
   $('sak-text').textContent = sak.text ?? '';
   $('sak-text').hidden = !sak.text;
+  fyllBildrad(sak);
   const svarar = kanRosta(jag, sak);
   // Föräldrarna ser barnets önskan och varje förälders röst (issue 10, 19).
   const roster = svarar && jag.roll === 'foralder';
@@ -432,7 +586,26 @@ function koppla() {
     });
   }
   $('ny').addEventListener('click', oppnaNy);
-  for (const id of ['ark-ny', 'ark-sak', 'dialog-radera']) stangVidSlojan($(id));
+  for (const id of ['ark-ny', 'ark-sak', 'dialog-radera', 'dialog-ta-bort-bild']) stangVidSlojan($(id));
+
+  // Bilderna (issue 22).
+  $('bild-fil').addEventListener('change', (e) => {
+    const filer = [...e.target.files];
+    e.target.value = '';
+    if (lage.oppen && filer.length) laddaUppBilder(lage.oppen, filer);
+  });
+  $('bildvy-stang').addEventListener('click', () => $('bildvy').close());
+  $('bildvy-bilder').addEventListener('scroll', () => {
+    const ram = $('bildvy-bilder');
+    const index = Math.round(ram.scrollLeft / Math.max(1, ram.clientWidth));
+    const sak = lage.saker.find((s) => s.id === bildvy.sakId);
+    if (!sak?.bilder?.[index] || index === bildvy.index) return;
+    bildvy.index = index;
+    visaBildIndex(sak);
+  });
+  $('bildvy-ta-bort').addEventListener('click', () => $('dialog-ta-bort-bild').showModal());
+  $('ta-bort-bild-avbryt').addEventListener('click', () => $('dialog-ta-bort-bild').close());
+  $('ta-bort-bild-ja').addEventListener('click', taBortBild);
 
   $('form-ny').elements.vad.addEventListener('input', nyLage);
   $('form-ny').addEventListener('submit', async (e) => {

@@ -16,9 +16,12 @@ kodhast.com. Bara Chrome, telefonen först.
 Så enkelt som möjligt:
 
 - **En Cloudflare Worker** (`src/`) som serverar `public/` och ett litet JSON-API under `/api/`.
-- **En D1-databas** med två tabeller (`migrations/`): `sak` (med barnets svar på föräldrarnas frågor),
-  och `rost` med en röst per förälder och sak. Utfallet räknas fram ur önskan och rösterna (`utfall` i
+- **En D1-databas** med tre tabeller (`migrations/`): `sak` (med barnets svar på föräldrarnas frågor),
+  `rost` med en röst per förälder och sak, och `bild` med vilken sak en bild hör till. Utfallet räknas fram ur önskan och rösterna (`utfall` i
   `public/logik.js`).
+- **En R2-bucket** (`flyttlistan-bilder`, bindningen `BILDER`) med själva bilderna, `bild/<id>.jpg`.
+  Telefonen skalar ner en bild till högst 1600 px och sparar den som JPEG innan den skickas (canvasen
+  tar inte med EXIF, så GPS-positionen följer inte med). Workern serverar bilderna bakom samma inloggning.
 - **Sidan** (`public/`) är vanlig JavaScript utan ramverk och utan byggsteg. Utseendet kommer från
   [web-ui](https://github.com/Kodhast/web-ui) som låst kopia i `public/vendor/web-ui/`
   (byts med `npm run web-ui -- v3.13.0`) och appens tema i `public/tema.css` (plommon, Outfit).
@@ -34,7 +37,12 @@ Så enkelt som möjligt:
 | `POST /api/saker` `{ vad, text }` | alla; frågan går till den andra sidan |
 | `POST /api/saker` `{ saker: ["…", …] }` | alla; högst 100 på en gång, allt eller inget, det som redan finns hoppas över |
 | `PUT /api/saker/:id/svar` `{ svar, kommentar }` | barnet på föräldrarnas frågor (önskan); en förälder på alla saker (den egna rösten). `svar: null` tar bort den |
-| `DELETE /api/saker/:id` | den som lade in saken |
+| `DELETE /api/saker/:id` | den som lade in saken; tar sakens bilder med sig, också ur R2 |
+| `POST /api/saker/:id/bilder` (kroppen är en JPEG) | alla; högst 6 bilder per sak (409) och 1 MB per bild (413). Svarar med `{ id, skapad_av, skapad }` |
+| `GET /api/bilder/:id` | alla; JPEG:en, som får sparas länge (en bild ändras aldrig) |
+| `DELETE /api/bilder/:id` | den som lade upp bilden |
+
+`GET /api/saker` och svaren på en sak har med `bilder: [{ id, skapad_av, skapad }]`, i den ordning de lades upp.
 
 ## Kommandon
 
@@ -49,14 +57,15 @@ Lokalt utan Access: lägg `LOKAL_SOM=klara` och `PERSONER=[…]` i `.dev.vars` (
 
 ## Driftsättning
 
-CI (`.github/workflows/ci.yml`) kör proven på varje PR. På `main` skapar den databasen om den
-saknas, kör migreringarna och lägger upp Workern – när repot har hemligheterna nedan.
+CI (`.github/workflows/ci.yml`) kör proven på varje PR. På `main` skapar den databasen och
+bildernas bucket om de saknas, kör migreringarna och lägger upp Workern – när repot har hemligheterna nedan.
 
 Engångssteg i Cloudflare och GitHub:
 
 1. **GitHub → repots Settings → Secrets and variables → Actions:** `CLOUDFLARE_ACCOUNT_ID` och
    `CLOUDFLARE_API_TOKEN`. Tokenet behöver *Workers Scripts: Edit* och *D1: Edit* på kontot, och för
-   den egna adressen *Workers Routes: Edit* och *DNS: Edit* på zonen kodhast.com.
+   den egna adressen *Workers Routes: Edit* och *DNS: Edit* på zonen kodhast.com. För bilderna
+   *Workers R2 Storage: Edit* på kontot (kontot behöver R2 påslaget; det är det redan, för Husjakt).
 2. **Cloudflare Zero Trust → Access → Applications → Add an application → Self-hosted:**
    namn *Flyttlistan*, domän `flytt.kodhast.com`, samma Google-inloggning som kodhast.com. Under
    *Login methods*: slå av *Accept all available identity providers*, välj bara *Google* och slå på
@@ -75,6 +84,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.10.0 | 2026-12-05 | Bilder på varje sak (issue 22), från kameran eller galleriet: rutan *Lägg till* i arket öppnar Androids väljare. Telefonen skalar ner bilden till högst 1600 px som JPEG, och bilden läggs i R2 (`flyttlistan-bilder`, migrering 0003). Raden i Hela listan visar den första bilden och antalet; ett tryck på en bild i arket visar den i full storlek, med svep mellan bilderna och papperskorgen för den som lade upp den. Alla får lägga till, högst 6 per sak; en raderad sak tar sina bilder med sig. |
 | 0.9.1 | 2026-12-03 | Varje rad i Hela listan är ett eget kort (`kh-card` runt raden) med djupets skugga, för föräldrar och barn, med och utan röstknapp och svep. Förut hade bara rader som går att svepa bort kortets yta, och ingen hade skugga. |
 | 0.9.0 | 2026-12-03 | Föräldrarna röstar på alla rader, också frågor en förälder ställt (issue 19). Barnets svar på en föräldrafråga är en önskan: nej avgör direkt, annars avgör föräldrarnas röster. En förälders röst räcker nu också på barnets frågor; olika röster blir *Ni tycker olika*. Ingen data skrivs om, men föräldrafrågor där barnet sagt ja eller kanske väntar nu på föräldrarna, och barnets frågor där bara en förälder röstat är avgjorda. Rubriken i Att svara på är `N saker att svara på` för föräldrarna. |
 | 0.8.1 | 2026-12-02 | 16 mellan korten i listan (`--kh-space-l`), som i de andra apparna (android-ui #145); avstånden inuti korten är oförändrade. web-ui 3.11.0 → 3.13.0 (`.kh-cards`, radhörn 10 i kort). |
