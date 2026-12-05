@@ -201,4 +201,53 @@ test('bilder: miniatyren på raden, uppladdning nerskalad till JPEG, och bara eg
   await ctx.close();
 });
 
+test('bilder i arket Ny sak: väljs före, skickas när saken finns, och syns inte för flera rader', { skip: hoppa }, async () => {
+  const { page, ctx, fel } = await oppna('http://localhost/', []);
+  const skickat = [];
+  await page.route('http://localhost/api/saker', (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: [] });
+    return route.fulfill({ status: 201, json: {
+      id: 'ny1', vad: 'Akvariet', text: null, skapad_av: 'klara', fraga_till: 'foraldrar', svar: null, kommentar: null,
+      svarad_av: null, besvarad: null, skapad: '2026-12-05T10:00:00.000Z', onskan: null, olika: false, roster: [], bilder: [],
+    } });
+  });
+  await page.route('http://localhost/api/saker/ny1/bilder', (route) => {
+    skickat.push(route.request().headers()['content-type']);
+    return route.fulfill({ status: 201, json: { id: `b${skickat.length}`, skapad_av: 'klara', skapad: '2026-12-05T10:00:00.000Z' } });
+  });
+  await page.route('http://localhost/api/bilder/**', (route) => route.fulfill({ status: 404, body: '' }));
+  const png = await page.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 40;
+    c.height = 30;
+    c.getContext('2d').fillRect(0, 0, 40, 30);
+    const b = await new Promise((r) => c.toBlob(r, 'image/png'));
+    return [...new Uint8Array(await b.arrayBuffer())];
+  });
+  const fil = (namn) => ({ name: namn, mimeType: 'image/png', buffer: Buffer.from(png) });
+
+  await page.click('#ny');
+  assert.deepEqual(await page.locator('#ny-bildrad .bildruta--ny').allTextContents(), ['Ta foto', 'Välj bild']);
+  const valj = page.waitForEvent('filechooser');
+  await page.click('#ny-bildrad .bildruta--ny >> nth=1');
+  await (await valj).setFiles([fil('a.png'), fil('b.png')]);
+  await page.waitForFunction(() => document.querySelectorAll('#ny-bildrad img').length === 2);
+  // En tas bort före; flera rader döljer bilderna.
+  await page.click('#ny-bildrad .bildruta__bort >> nth=0');
+  assert.equal(await page.locator('#ny-bildrad img').count(), 1);
+  await page.fill('[name=vad]', 'Akvariet\nGitarren');
+  assert.equal(await synlig(page, 'ny-bilder'), false);
+  await page.fill('[name=vad]', 'Akvariet');
+  assert.equal(await synlig(page, 'ny-bilder'), true);
+  await page.click('#ny-skicka');
+  await page.waitForFunction(() => !document.getElementById('ark-ny').open);
+  for (let i = 0; i < 100 && !skickat.length; i++) await page.waitForTimeout(20);
+  assert.deepEqual(skickat, ['image/jpeg']);
+  // Nästa gång arket öppnas är det tomt.
+  await page.click('#ny');
+  assert.equal(await page.locator('#ny-bildrad img').count(), 0);
+  assert.deepEqual(fel, []);
+  await ctx.close();
+});
+
 test.after(() => browser?.close());

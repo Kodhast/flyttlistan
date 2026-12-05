@@ -34,7 +34,7 @@
     <span class="kh-header__name">Flyttlistan</span>
     <span class="kh-header__version" id="version"></span>
     <div class="kh-header__trailing">
-      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.10.1" version-url="version.json"></kh-account-menu>
+      <kh-account-menu id="konto" app="Flyttlistan" sign-out-href="/cdn-cgi/access/logout" version="0.11.0" version-url="version.json"></kh-account-menu>
     </div>
     <h1 class="kh-header__title"><kh-dots id="prickar" bouncing><i></i><i></i></kh-dots><span id="rubrik">Att svara på</span></h1>
     <p class="kh-header__subtitle" id="underrubrik">&nbsp;</p>
@@ -103,6 +103,12 @@
     <div class="kh-field-group" id="ny-mer">
       <label class="kh-field"><textarea class="kh-field__input" name="text" placeholder=" " maxlength="1000"></textarea><span class="kh-field__label">Något mer? (valfritt)</span></label>
       <p class="kh-field__support" id="ny-forklaring"></p>
+    </div>
+    <!-- Bilder redan när saken läggs till (Mats 2026-12-05); de skickas när saken finns.
+         Bara för en sak i taget: med flera rader är det oklart vilken sak bilden hör till. -->
+    <div class="sak-bilder" id="ny-bilder">
+      <span class="kh-text-caption">BILDER</span>
+      <div class="bildrad" id="ny-bildrad"></div>
     </div>
     <button class="kh-btn kh-btn--primary kh-btn--block" type="submit" id="ny-skicka">Fråga</button>
   </form>
