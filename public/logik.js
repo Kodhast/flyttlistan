@@ -105,8 +105,9 @@ export function fragarText(sak, jag, personer) {
 
 /**
  * Det som väntar på jag, äldst först. Barnet: föräldrafrågor utan svar, eller med kanske
- * tills föräldrarna avgjort. Föräldrarna: rader barnet vill ha (ja eller kanske) som ingen
- * röstat på, där utfallet är kanske, eller där föräldrarna tycker olika.
+ * tills föräldrarna avgjort. Föräldrarna, utom där barnet sagt nej: rader jag inte röstat på
+ * och inte själv frågat om, också innan barnet svarat och när den andras röst redan avgjort
+ * raden (issue 25); rader barnet vill ha som ingen röstat på; utfallet kanske; olika röster.
  */
 export function attSvaraPa(saker, jag) {
   return saker
@@ -117,7 +118,9 @@ export function attSvaraPa(saker, jag) {
         return svar === null || (svar === 'kanske' && s.svar === null);
       }
       const onskan = onskanSvar(s);
-      if (onskan === null || onskan === 'nej') return false;
+      if (onskan === 'nej') return false;
+      if (s.skapad_av !== jag.id && mittSvar(s, jag).svar === null) return true;
+      if (onskan === null) return false;
       return s.svar === null || s.svar === 'kanske' || Boolean(s.olika);
     })
     .sort((a, b) => a.skapad.localeCompare(b.skapad) || a.id.localeCompare(b.id));
