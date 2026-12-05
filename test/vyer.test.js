@@ -154,6 +154,13 @@ test('bilder: miniatyren på raden, uppladdning nerskalad till JPEG, och bara eg
   await page.click('#innehall .kh-row');
   await page.waitForSelector('#bildrad .bildruta img');
   assert.equal(await page.locator('#bildrad .bildruta img').count(), 2);
+  // Kameran har ett eget fält med capture; galleriets fält tar flera (utan kameraval på Android).
+  assert.deepEqual(await page.locator('#bildrad .bildruta--ny').allTextContents(), ['Ta foto', 'Välj bild']);
+  assert.equal(await page.getAttribute('#bild-kamera', 'capture'), 'environment');
+  assert.equal(await page.getAttribute('#bild-kamera', 'multiple'), null);
+  const valtFalt = page.waitForEvent('filechooser');
+  await page.click('#bildrad .bildruta--ny >> nth=0');
+  assert.equal(await (await valtFalt).element().getAttribute('id'), 'bild-kamera');
   // En stor bild (3000 × 2000) väljs: den skickas som JPEG med längsta sidan 1600.
   await page.evaluate(async () => {
     const c = document.createElement('canvas');

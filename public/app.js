@@ -8,7 +8,7 @@ import {
   tillagdaText, skarmbytesTyp, undervyFranHash, vantarPaMig, visningsnamn,
 } from './logik.js';
 
-export const VERSION = '0.10.0';
+export const VERSION = '0.10.1';
 
 const lage = { jag: null, personer: [], saker: [], flik: 'svara', laddad: false, oppen: null, laddar: new Map() };
 const $ = (id) => document.getElementById(id);
@@ -218,8 +218,12 @@ function fyllBildrad(sak) {
     rutor.push(h('div', { class: 'bildruta bildruta--laddar', role: 'status' }, prickar, 'Laddar upp'));
   }
   if (kanLaggaTillBild({ bilder: [...bilder, ...Array(laddar)] })) {
-    rutor.push(h('button', { class: 'bildruta bildruta--ny', type: 'button', onClick: () => $('bild-fil').click() },
-      ikon('#i-kamera'), 'Lägg till'));
+    rutor.push(
+      h('button', { class: 'bildruta bildruta--ny', type: 'button', onClick: () => $('bild-kamera').click() },
+        ikon('#i-kamera'), 'Ta foto'),
+      h('button', { class: 'bildruta bildruta--ny', type: 'button', onClick: () => $('bild-fil').click() },
+        ikon('vendor/web-ui/icons.svg#add'), 'Välj bild'),
+    );
   }
   $('bildrad').replaceChildren(...rutor);
 }
@@ -589,11 +593,13 @@ function koppla() {
   for (const id of ['ark-ny', 'ark-sak', 'dialog-radera', 'dialog-ta-bort-bild']) stangVidSlojan($(id));
 
   // Bilderna (issue 22).
-  $('bild-fil').addEventListener('change', (e) => {
-    const filer = [...e.target.files];
-    e.target.value = '';
-    if (lage.oppen && filer.length) laddaUppBilder(lage.oppen, filer);
-  });
+  for (const id of ['bild-fil', 'bild-kamera']) {
+    $(id).addEventListener('change', (e) => {
+      const filer = [...e.target.files];
+      e.target.value = '';
+      if (lage.oppen && filer.length) laddaUppBilder(lage.oppen, filer);
+    });
+  }
   $('bildvy-stang').addEventListener('click', () => $('bildvy').close());
   $('bildvy-bilder').addEventListener('scroll', () => {
     const ram = $('bildvy-bilder');
