@@ -26,7 +26,7 @@ Så enkelt som möjligt:
   tar inte med EXIF, så GPS-positionen följer inte med). Workern serverar bilderna bakom samma inloggning.
 - **Sidan** (`public/`) är vanlig JavaScript utan ramverk och utan byggsteg. Utseendet kommer från
   [web-ui](https://github.com/Kodhast/web-ui) som låst kopia i `public/vendor/web-ui/`
-  (byts med `npm run web-ui -- v3.13.0`) och appens tema i `public/tema.css` (plommon, Outfit).
+  (byts med `npm run web-ui -- v3.16.0`) och appens tema i `public/tema.css` (plommon, Outfit).
 - Reglerna och texterna står en gång, i `public/logik.js`, som både sidan och Workern läser.
 - **Personerna** står i Workerns hemlighet `PERSONER`, inte i repot: id, namn, vad barnet kallar dem,
   roll (`foralder` eller `barn`) och e-post. Workern kontrollerar Access-token själv (`src/access.js`,
@@ -87,6 +87,7 @@ Engångssteg i Cloudflare och GitHub:
 
 | Version | Datum | Ändring |
 |---|---|---|
+| 0.16.0 | 2026-12-20 | Textstorleken följer telefonens inställning i Chrome på Android (`<meta name="text-scale" content="scale">`): temats textstorlekar står i rem. web-ui 3.13.0 → 3.16.0 (Kodhast/web-ui#52, #53, #54): tryckytor på 48 för chip, segmentval och stegare, flikradens plats räknar in safe area. Ingen data berörs. |
 | 0.15.0 | 2026-12-05 | Ett nej avgör, vem som än satt det (Mats val): en förälders nej ger *Följer med* också när den andra sagt ja eller kanske, och också innan barnet svarat. Då försvinner frågan ur barnets *Att svara på*. *Ni tycker olika* gäller nu bara ja mot kanske. Ingen data skrivs om, men rader som i dag är *Ni tycker olika* med ett nej blir *Följer med*. |
 | 0.14.0 | 2026-12-05 | *Hela listan* efter vem som flyttar (Mats val): det är föräldrarna som flyttar, så listan har tre grupper i den ordningen – *Stannar kvar* (ja), *Oklart* (väntar, olika och kanske; pillen på raden säger vilket) och *Följer med* (nej, vems nej det än är) – var och en i bokstavsordning. Om-texten säger detsamma. Utfallet och datan är oförändrade. |
 | 0.13.0 | 2026-12-05 | Ändra en sak (issue 27, Mats val): den som lade in saken trycker *Ändra* i sakens ark och ändrar titeln och texten i en dialog. Svar, röster och bilder ligger kvar. En titel som en annan sak redan har (skiftläge och mellanslag räknas inte) ger *X finns redan i listan.* under fältet. Ingen migrering. |

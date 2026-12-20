@@ -14,18 +14,18 @@
   --kh-font-heading: var(--kh-font-body);
 
   /* De namngivna textstilarna (AppTypography), som font-förkortning. Standard Material 3:s typskala. */
-  --kh-type-screen-title: 400 36px/44px var(--kh-font-heading);
-  --kh-type-big-number: 400 28px/36px var(--kh-font-heading);
-  --kh-type-headline: 400 24px/32px var(--kh-font-heading);
-  --kh-type-section-title: 400 22px/28px var(--kh-font-heading);
+  --kh-type-screen-title: 400 2.25rem/2.75rem var(--kh-font-heading);
+  --kh-type-big-number: 400 1.75rem/2.25rem var(--kh-font-heading);
+  --kh-type-headline: 400 1.5rem/2rem var(--kh-font-heading);
+  --kh-type-section-title: 400 1.375rem/1.75rem var(--kh-font-heading);
   --kh-type-quantity: var(--kh-type-section-title);
-  --kh-type-item-title: 500 16px/24px var(--kh-font-body);
-  --kh-type-item-subtitle: 400 12px/16px var(--kh-font-body);
-  --kh-type-body: 400 16px/24px var(--kh-font-body);
-  --kh-type-body-medium: 400 14px/20px var(--kh-font-body); /* Material 3:s bodyMedium: meddelandets text */
-  --kh-type-pill: 500 12px/16px var(--kh-font-body);
-  --kh-type-caption: 500 11px/16px var(--kh-font-body);
-  --kh-type-button: 500 14px/20px var(--kh-font-heading);
+  --kh-type-item-title: 500 1rem/1.5rem var(--kh-font-body);
+  --kh-type-item-subtitle: 400 0.75rem/1rem var(--kh-font-body);
+  --kh-type-body: 400 1rem/1.5rem var(--kh-font-body);
+  --kh-type-body-medium: 400 0.875rem/1.25rem var(--kh-font-body); /* Material 3:s bodyMedium: meddelandets text */
+  --kh-type-pill: 500 0.75rem/1rem var(--kh-font-body);
+  --kh-type-caption: 500 0.6875rem/1rem var(--kh-font-body);
+  --kh-type-button: 500 0.875rem/1.25rem var(--kh-font-heading);
   --kh-type-time-wheel: 500 45px/52px var(--kh-font-body); /* AppTypography.timeWheelSelected: tidsväljarens tal i mitten och kolonet */
   --kh-tracking-screen-title: 0;
   --kh-tracking-caption: 0.045em;
@@ -204,6 +204,15 @@
   flex-direction: column;
   gap: var(--kh-space-l);
 }
+
+/* Delarna i en kolumn krymper aldrig, som Column i android-ui (#52). En del med egen min-block-size (en rad är 56)
+ * förlorar annars flexens skydd min-height: auto och krymper till sitt minimum när kolumnen är lägre än innehållet
+ * (ett långt ark, en dialog, ett kort med maxhöjd), så att texten hamnar över nästa del. Kolumnen rullar i stället.
+ * Provet i test/kh.test.mjs tar varje kolumn i stilmallen; en ny kolumn ska stå här. En app som vänder en av dem
+ * till en rad (flex-direction: row) låter själv barnet krympa på bredden igen. */
+:is(.kh-card, .kh-cards, .kh-foldout, .kh-foldout__content, .kh-notice__text, .kh-field-group, .kh-dialog[open],
+    .kh-sheet[open], .kh-empty, .kh-empty__message, .kh-empty__texts, .kh-empty__actions, .kh-reorder,
+    .kh-menu:popover-open) > * { flex-shrink: 0; }
 
 /* ---------- Listrad (ItemRow) ---------- */
 
@@ -734,6 +743,20 @@ kh-stepper {
 /* En klickbar pill har minst 48 tryckyta utan att se större ut. */
 :is(button.kh-pill, .kh-pill--clickable) { cursor: pointer; }
 :is(button.kh-pill, .kh-pill--clickable)::before { content: ''; position: absolute; inset: -12px -4px; }
+
+/*
+ * Tryckytan minst 48 utan att delen ser större ut (#54), som Material 3:s minimumInteractiveComponentSize. Där
+ * ::before är ledig är den en osynlig yta runt delen. Där ::before redan ritar något (chipets bock, segmentets och
+ * stegarens ikon) växer tryckläget (::after) i stället, och dess färg stannar på delens yta (background-clip).
+ */
+.kh-snackbar__action::before { content: ''; position: absolute; inset: -4px 0; }
+.kh-switch::after { content: ''; position: absolute; inset: -8px 0; }
+/* Samma vikt som tryckläget ovan (ett element och en klass), så att raderna här vinner. */
+:is(button.kh-chip, .kh-chip, .kh-segmented > :is(*, button), .kh-stepper__button)::after { background-clip: content-box; pointer-events: auto; }
+:is(button.kh-chip, .kh-chip)::after { inset-block: -6px; padding-block: 6px; }
+.kh-segmented > :is(*, button)::after { inset-block: -5px; padding-block: 5px; } /* 40 med kantlinjen 1 */
+.kh-depth .kh-segmented > :is(*, button)::after { inset-block: -7px; padding-block: 7px; }
+.kh-stepper__button::after { inset: -2px; padding: 2px; }
 .kh-pill--square { border-radius: var(--kh-radius-small-tile); }
 
 /* ---------- Meddelanderad (NoticeBanner) ---------- */
@@ -994,7 +1017,7 @@ textarea.kh-field__input { resize: none; min-block-size: 56px; field-sizing: con
 }
 /* Med fast flikrad står meddelandet ovanför den, som Scaffold med LocalBottomClearance i Android. */
 body:has(kh-toolbar.kh-toolbar--fixed) .kh-snackbar-host {
-  padding-block-end: calc(var(--kh-space-l) + var(--kh-toolbar-clearance) + env(safe-area-inset-bottom, 0px));
+  padding-block-end: calc(var(--kh-space-l) + var(--kh-toolbar-clearance));
 }
 .kh-snackbar {
   display: flex;
@@ -1019,7 +1042,8 @@ body:has(kh-toolbar.kh-toolbar--fixed) .kh-snackbar-host {
   fill: currentColor;
   color: var(--kh-inverse-primary);
 }
-.kh-snackbar__text { flex: 1; padding-block: 10px; }
+/* Ett långt ord bryts i stället för att trycka ut åtgärden (#52). */
+.kh-snackbar__text { flex: 1; min-inline-size: 0; padding-block: 10px; overflow-wrap: anywhere; }
 .kh-snackbar__action {
   flex: none;
   min-block-size: 40px;
@@ -1056,7 +1080,7 @@ body:has(kh-toolbar.kh-toolbar--fixed) .kh-snackbar-host {
   color: var(--kh-on-primary-container);
 }
 .kh-empty__tile > svg { inline-size: 56px; block-size: 56px; fill: currentColor; }
-.kh-empty__texts { display: flex; flex-direction: column; align-items: center; gap: var(--kh-space-s); }
+.kh-empty__texts { display: flex; flex-direction: column; align-items: center; gap: var(--kh-space-s); overflow-wrap: anywhere; }
 .kh-empty__title { margin: 0; font: var(--kh-type-headline); color: var(--kh-on-background); }
 .kh-empty__text { margin: 0; font: var(--kh-type-body); color: var(--kh-on-surface-variant); }
 .kh-empty__actions { display: flex; flex-direction: column; gap: var(--kh-space-m); align-self: stretch; align-items: flex-start; }
@@ -1621,8 +1645,13 @@ kh-header:not(:defined) > .kh-header__subtitle {
 .kh-menu {
   inset: auto;
   box-sizing: border-box;
+  /* Så bred som den längsta raden, högst 280; längre rader bryts (AppMenuPopup), och menyn rullar när den är
+   * högre än utrymmet vid knappen (#52). */
+  inline-size: max-content;
   min-inline-size: 112px;
   max-inline-size: 280px;
+  max-block-size: 100%;
+  overflow-y: auto;
   margin: 0;
   padding: var(--kh-space-s) 0;
   border: 0;
@@ -1632,7 +1661,8 @@ kh-header:not(:defined) > .kh-header__subtitle {
   box-shadow: var(--kh-elevation-2);
   /* kh.js förankrar menyn vid knappen som öppnar den: under knappen, linjerad med dess högerkant. */
   position-area: bottom span-left;
-  position-try-fallbacks: flip-block, flip-inline;
+  /* I ett hörn behövs båda vändningarna (nedre vänstra hörnet hamnade annars under skärmen). */
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
 }
 .kh-menu:popover-open { display: flex; flex-direction: column; }
 /* Huvudknappens meny: ovanför knappen, linjerad med dess ytterkant. */
@@ -1663,7 +1693,7 @@ kh-header:not(:defined) > .kh-header__subtitle {
   font: var(--kh-type-body);
   text-align: start;
   text-decoration: none;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .kh-menu__item > svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); flex: none; fill: currentColor; }
@@ -1705,7 +1735,9 @@ kh-account-menu { display: contents; }
  * byter. Huvudknappen är --kh-secondary (ActionColor.Secondary); --tertiary byter. --fixed lägger raden
  * längst ned på skärmen; innehållet behöver då --kh-toolbar-clearance plats under sig.
  */
-:root { --kh-toolbar-clearance: 96px; }
+/* Plats under innehållet när raden är fast: radens höjd och luft, plus telefonens nedre safe area (som raden själv
+ * lyfts med). En plats för talet, så att apparna inte lägger till safe area själva (#54). */
+:root { --kh-toolbar-clearance: calc(96px + env(safe-area-inset-bottom, 0px)); }
 kh-toolbar {
   --kh-toolbar-bg: var(--kh-toolbar);
   --kh-toolbar-fg: var(--kh-on-toolbar);
@@ -1739,7 +1771,8 @@ kh-toolbar.kh-toolbar--fixed > * { pointer-events: auto; }
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  block-size: 64px;
+  min-inline-size: 0; /* en lång etikett avslutas med ellips i stället för att trycka ut huvudknappen (#52) */
+  min-block-size: 64px; /* minsta höjd: växer med telefonens textstorlek (#53) */
   padding: 0 var(--kh-space-s);
   border-radius: var(--kh-radius-pill);
   background: var(--kh-toolbar-bg);
@@ -1768,8 +1801,10 @@ kh-toolbar.kh-toolbar--fixed > * { pointer-events: auto; }
 .kh-toolbar__tab > svg { inline-size: var(--kh-icon-row); block-size: var(--kh-icon-row); flex: none; fill: currentColor; }
 /* Namnet syns bara på vald flik och fäller ut fliken (animateContentSize). */
 .kh-toolbar__label {
+  min-inline-size: 0;
   max-inline-size: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
   opacity: 0;
   transition: max-inline-size 300ms cubic-bezier(0.2, 0, 0, 1), margin 300ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms ease;
 }
@@ -1788,7 +1823,7 @@ kh-toolbar.kh-toolbar--fixed > * { pointer-events: auto; }
   place-items: center;
   box-sizing: border-box;
   min-inline-size: 18px;
-  block-size: 18px;
+  min-block-size: 18px;
   margin-inline-start: var(--kh-space-xs);
   padding: 0 5px;
   border-radius: var(--kh-radius-pill);
@@ -1953,7 +1988,8 @@ kh-refresh[data-state='pulling'] > .kh-refresh__indicator { transition: none; }
  * <span class="kh-vote-mark" role="img" data-vote="…" aria-label="…"><svg>…</svg></span>.
  * Utan röst (data-vote="") bara prickarna i primärfärgen; med röst ansiktet på en platta (20 av ikonens 24, hörn
  * voteTile) i röstens behållarfärg. Färgerna sätter appen: --kh-vote-up(-container), --kh-vote-neutral(-container),
- * --kh-vote-down(-container); standard positiv och mitten i primärtonen, negativ i feltonen.
+ * --kh-vote-down(-container); standard positiv i primärtonen, mitten neutral grå (--kh-outline-variant/
+ * --kh-on-surface-variant, så att den inte läses som den positiva) och negativ i feltonen.
  */
 :is(.kh-vote, .kh-vote__choice, .kh-vote-mark) {
   --kh-vote-face: 36px;
@@ -1975,8 +2011,8 @@ kh-refresh[data-state='pulling'] > .kh-refresh__indicator { transition: none; }
   color: var(--kh-vote-up, var(--kh-on-primary-container));
 }
 :is(.kh-vote, .kh-vote__choice, .kh-vote-mark)[data-vote='neutral'] {
-  --kh-vote-tile: var(--kh-vote-neutral-container, var(--kh-primary-container));
-  color: var(--kh-vote-neutral, var(--kh-on-primary-container));
+  --kh-vote-tile: var(--kh-vote-neutral-container, var(--kh-outline-variant));
+  color: var(--kh-vote-neutral, var(--kh-on-surface-variant));
 }
 :is(.kh-vote, .kh-vote__choice, .kh-vote-mark)[data-vote='down'] {
   --kh-vote-tile: var(--kh-vote-down-container, var(--kh-error-container));
