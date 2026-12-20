@@ -12,17 +12,17 @@
 :root {
   --kh-font-body: 'Outfit', system-ui, sans-serif;
   --kh-font-heading: 'Outfit', system-ui, sans-serif;
-  --kh-type-screen-title: 700 34px/38px var(--kh-font-heading);
-  --kh-type-big-number: 700 28px/32px var(--kh-font-heading);
-  --kh-type-headline: 700 22px/28px var(--kh-font-heading);
-  --kh-type-section-title: 700 18px/24px var(--kh-font-heading);
-  --kh-type-item-title: 600 16px/22px var(--kh-font-body);
-  --kh-type-item-subtitle: 500 14px/20px var(--kh-font-body);
-  --kh-type-body: 400 16px/24px var(--kh-font-body);
-  --kh-type-body-medium: 400 14px/20px var(--kh-font-body);
-  --kh-type-pill: 600 13px/16px var(--kh-font-body);
-  --kh-type-caption: 600 12px/16px var(--kh-font-body);
-  --kh-type-button: 600 15px/20px var(--kh-font-heading);
+  --kh-type-screen-title: 700 2.125rem/2.375rem var(--kh-font-heading);
+  --kh-type-big-number: 700 1.75rem/2rem var(--kh-font-heading);
+  --kh-type-headline: 700 1.375rem/1.75rem var(--kh-font-heading);
+  --kh-type-section-title: 700 1.125rem/1.5rem var(--kh-font-heading);
+  --kh-type-item-title: 600 1rem/1.375rem var(--kh-font-body);
+  --kh-type-item-subtitle: 500 0.875rem/1.25rem var(--kh-font-body);
+  --kh-type-body: 400 1rem/1.5rem var(--kh-font-body);
+  --kh-type-body-medium: 400 0.875rem/1.25rem var(--kh-font-body);
+  --kh-type-pill: 600 0.8125rem/1rem var(--kh-font-body);
+  --kh-type-caption: 600 0.75rem/1rem var(--kh-font-body);
+  --kh-type-button: 600 0.9375rem/1.25rem var(--kh-font-heading);
   --kh-tracking-screen-title: -0.01em;
   --kh-tracking-caption: 0.06em;
 
@@ -244,6 +244,7 @@
   inline-size: 32px; block-size: 32px; min-inline-size: 0; min-block-size: 0;
   background: var(--bildvy-bakgrund); color: var(--bildvy-text); opacity: 0.85;
 }
+.bildruta--ny, .bildruta--laddar { block-size: auto; min-block-size: 88px; }
 .bildruta--ny { background: transparent; border: 1.5px dashed var(--kh-outline); }
 .bildruta--ny svg { inline-size: var(--kh-icon-standard); block-size: var(--kh-icon-standard); }
 .bildruta--laddar { color: var(--kh-on-surface-variant); cursor: default; }
